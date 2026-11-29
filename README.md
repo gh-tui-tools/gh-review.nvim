@@ -213,11 +213,7 @@ gF                      Jump to the file with LSP (checkout only)
 | `Ctrl-Q` | Close the thread buffer (works in insert mode)|
 | `Ctrl-X Ctrl-O` | Complete `@`-mention from thread participants |
 
-`ge` loads the comment into the reply area and `Ctrl-S` saves it. `gD` asks
-for confirmation first. Both work only on comments that GitHub lets you
-change: your own, or anyone’s if you have write access to the repository.
-Edited comments
-show `(date, edited)` after the author. Off a comment (in the reply area, e.g.), `ge` and `gD` keep their usual Vim meaning.
+`ge` loads the comment into the reply area and `Ctrl-S` saves it. `gD` asks for confirmation first. Both work only on comments that GitHub lets you change: your own, or anyone’s if you have write access to the repository. Edited comments show `(date, edited)` after the author. Off a comment (in the reply area, e.g.), `ge` and `gD` keep their usual Vim meaning.
 
 ## Signs and virtual text
 

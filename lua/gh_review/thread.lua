@@ -23,8 +23,8 @@ local editing = nil
 
 -- The separator names the keys that act on the reply, so it has to follow
 -- configuration. Disabled actions are omitted rather than shown as unusable.
--- The "── Reply below ... ──" and "── Editing ... ──" shapes are
--- load-bearing: gh-review-thread.vim matches on them.
+-- gh-review-thread.vim matches on the "── Reply below ... ──" and
+-- "── Editing ... ──" shapes, so a change to either needs one there too.
 local function reply_separator()
   local km = config.options.keymaps.thread
   local title, pairs_
