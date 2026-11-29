@@ -15,7 +15,7 @@ end
 -- Writes sent and not yet answered, oldest first.
 local in_flight = {}
 
--- Writes change GitHub state. A read never is.
+-- Writes change GitHub state. A read never does.
 local function is_write(cmd)
   if cmd[2] == "graphql" then
     for _, v in ipairs(cmd) do
@@ -46,6 +46,12 @@ local function last_write_key()
   return (in_flight[#in_flight] or {}).key
 end
 
+local function forget(write)
+  for i, w in ipairs(in_flight) do
+    if w == write then table.remove(in_flight, i) break end
+  end
+end
+
 -- Run a gh command asynchronously.  Callback receives (stdout, stderr).
 -- Returns false, and never calls `callback`, when the request is dropped as a
 -- duplicate of a write already in progress.
@@ -69,14 +75,15 @@ function M.run_async(cmd, callback)
     end
     in_flight[#in_flight + 1] = write
   end
-  M.run_cmd_async(full, function(stdout, stderr, _)
-    if write then
-      for i, w in ipairs(in_flight) do
-        if w == write then table.remove(in_flight, i) break end
-      end
-    end
+  local ok, err = pcall(M.run_cmd_async, full, function(stdout, stderr, _)
+    if write then forget(write) end
     callback(stdout, stderr)
   end)
+  if not ok then
+    -- A write that never started would otherwise block its repeats for good.
+    if write then forget(write) end
+    error(err, 0)
+  end
   return true
 end
 

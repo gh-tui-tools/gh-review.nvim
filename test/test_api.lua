@@ -79,6 +79,18 @@ h.run_test("A write may repeat after the first one's callback errored", function
   end)
 end)
 
+h.run_test("A write may repeat after the first one failed to start", function()
+  local original = api.run_cmd_async
+  api.run_cmd_async = function() error("gh: not found") end
+  local ok = pcall(api.graphql, "mutation { add }", { body = "x" }, function() end)
+  api.run_cmd_async = original
+  h.assert_false(ok, "the failure reaches the caller")
+  with_fake_runner(function(started)
+    h.assert_true(api.graphql("mutation { add }", { body = "x" }, function() end))
+    h.assert_equal(1, #started)
+  end)
+end)
+
 h.run_test("Writes with different variables are not duplicates", function()
   with_fake_runner(function()
     h.assert_true(api.graphql("mutation { add }", { body = "x" }, function() end))
