@@ -277,12 +277,13 @@ local function submit_new_thread(body, bufnr)
       -- second one, which GitHub refuses.
       local first = state.get(state.get(new_thread, "comments", {}), "nodes", {})[1] or {}
       local review = state.get(first, "pullRequestReview", {})
-      if not state.is_review_active() and state.get(review, "state", "") == "PENDING" then
+      local pending = state.get(review, "state", "") == "PENDING"
+      if not state.is_review_active() and pending then
         state.set_pending_review_id(review.id)
       end
       state.set_thread(new_thread.id, new_thread)
       require("gh_review.diff").refresh_signs()
-      print("Comment submitted")
+      print(pending and "Comment submitted (pending review)" or "Comment submitted")
       M.close_thread_buffer()
     else
       vim.notify("[gh-review] Failed to create thread", vim.log.levels.ERROR)
