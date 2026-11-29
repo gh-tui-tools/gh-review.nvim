@@ -40,11 +40,19 @@ h.run_test("List remotes with their gh-resolved config", function()
   vim.fn.mkdir(dir, "p")
   local prev = vim.fn.getcwd()
   vim.fn.chdir(dir)
+  -- Keep the user's git config out, since "git remote -v" applies their url.*.insteadOf rewrites.
+  local env_keys = { "GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_COUNT" }
+  local saved_env = {}
+  for _, k in ipairs(env_keys) do saved_env[k] = vim.env[k] end
+  vim.env.GIT_CONFIG_GLOBAL = "/dev/null"
+  vim.env.GIT_CONFIG_NOSYSTEM = "1"
+  vim.env.GIT_CONFIG_COUNT = "0"
   vim.system({ "git", "init", "-q" }):wait()
   vim.system({ "git", "remote", "add", "origin", "https://github.com/fork_user/repo.git" }):wait()
   vim.system({ "git", "remote", "add", "my.upstream", "https://github.com/upstream_user/repo.git" }):wait()
   vim.system({ "git", "config", "remote.my.upstream.gh-resolved", "base" }):wait()
   local list = remotes.list()
+  for _, k in ipairs(env_keys) do vim.env[k] = saved_env[k] end
   vim.fn.chdir(prev)
   vim.fn.delete(dir, "rf")
 
