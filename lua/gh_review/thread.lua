@@ -466,6 +466,13 @@ local function comment_at_cursor()
   return nil
 end
 
+-- Off every comment, the key does what it does in Vim, so ge and gD still
+-- move the cursor in the reply area.
+local function run_builtin(action)
+  local lhs = config.options.keymaps.thread[action]
+  vim.cmd("normal! " .. (vim.v.count > 0 and vim.v.count or "") .. vim.keycode(lhs))
+end
+
 local function author_of(comment)
   return state.get(state.get(comment, "author", {}), "login", "unknown")
 end
@@ -489,7 +496,7 @@ local function edit_comment()
   if bufnr == -1 then return end
   local comment = comment_at_cursor()
   if not comment then
-    print("No comment under the cursor")
+    run_builtin("edit")
     return
   end
   if state.get(comment, "viewerCanUpdate", false) ~= true then
@@ -519,7 +526,7 @@ local function delete_comment()
   if bufnr == -1 then return end
   local comment, index = comment_at_cursor()
   if not comment then
-    print("No comment under the cursor")
+    run_builtin("delete")
     return
   end
   if state.get(comment, "viewerCanDelete", false) ~= true then

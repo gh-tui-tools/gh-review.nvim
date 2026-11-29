@@ -217,7 +217,7 @@ gF                      Jump to the file with LSP (checkout only)
 for confirmation first. Both work only on comments that GitHub lets you
 change: your own, or anyone’s if you have write access to the repository.
 Edited comments
-show `(date, edited)` after the author.
+show `(date, edited)` after the author. Off a comment (in the reply area, e.g.), `ge` and `gD` keep their usual Vim meaning.
 
 ## Signs and virtual text
 

@@ -263,7 +263,8 @@ EDITING AND DELETING COMMENTS ~
 `ge` and `gD` act on the comment whose lines hold the cursor.  They work only
 on comments that GitHub lets you change: your own, or anyone’s if you have
 write access to the repository.  Comments in your pending review work the
-same way.
+same way.  With the cursor anywhere else, such as in the reply area, `ge` and
+`gD` do what they do in Vim (see |ge| and |gD|).
 
 If text is already below the separator, `ge` asks before it discards that
 text.  The plugin does not save an empty body.  To remove the comment, use

@@ -745,7 +745,7 @@ h.run_test("Delete: declining the confirmation sends nothing", function()
   close_thread()
 end)
 
-h.run_test("Delete: cursor outside every comment does nothing", function()
+h.run_test("Delete: cursor outside every comment sends nothing", function()
   open_thread("thread_2")
   cursor_to("^Thread on")
 
@@ -753,6 +753,23 @@ h.run_test("Delete: cursor outside every comment does nothing", function()
 
   h.assert_equal(0, #calls, "no API call")
   h.assert_equal(0, #calls.prompts, "no confirmation")
+
+  close_thread()
+end)
+
+h.run_test("Edit: ge off a comment moves like Vim's ge", function()
+  open_thread("thread_2")
+  set_reply("foo bar")
+  local lnum = cursor_to("^foo bar$")
+  vim.api.nvim_win_set_cursor(0, { lnum, 4 })
+
+  local calls = with_stubs({}, function() press("ge") end)
+
+  h.assert_equal(0, #calls, "no API call")
+  h.assert_equal(0, #calls.prompts, "no confirmation")
+  h.assert_true(buf_text():find("Editing") == nil, "not in edit mode")
+  h.assert_equal(lnum, vim.fn.line("."), "cursor stays on the line")
+  h.assert_equal(2, vim.fn.col(".") - 1, "cursor at the end of the previous word")
 
   close_thread()
 end)
