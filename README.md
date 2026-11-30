@@ -239,6 +239,8 @@ require("gh_review").statusline()
 
 Returns `""` when no review is active, or a summary like `PR #42 · reviewing · 4 threads`. Use it in lualine, heirline, or any statusline plugin.
 
+On a local checkout, the summary also says when the local branch differs from the PR’s head on GitHub, for example `PR #42 · ⚠ 2 behind, 1 ahead · reviewing`. The ⚠ marks a clone that lacks the PR’s newest commits, so the diff you review is stale; run `git pull` to catch up.
+
 ## Comparison with other plugins
 
 | Feature                          | gh-review.nvim      | [gh-review.vim][]   | [ghlite.nvim][]     | [gh.nvim][]         | [octo.nvim][]       |
