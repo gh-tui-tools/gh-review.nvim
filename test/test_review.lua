@@ -206,4 +206,60 @@ h.run_test("Review: set_viewed restores the previous state when the request fail
   h.assert_equal("dismissed", files["src/existing.ts"].viewed)
 end)
 
+-- Stub api.graphql with a PR whose head is `head` and api.run_async with a
+-- compare response listing `changed`. Returns the notifications sent.
+local function with_server(head, changed, fn)
+  local api = require("gh_review.api")
+  local orig_graphql, orig_async, orig_notify = api.graphql, api.run_async, vim.notify
+  local notes, compares = {}, {}
+  api.graphql = function(_, _, cb)
+    local data = fixtures.mock_pr_data()
+    local pr = data.data.repository.pullRequest
+    pr.headRefOid = head
+    pr.files.nodes[1].viewerViewedState = "DISMISSED"
+    pr.reviewThreads.nodes[1].isResolved = true
+    cb(data)
+    return true
+  end
+  api.run_async = function(cmd, cb)
+    compares[#compares + 1] = cmd
+    local files = vim.tbl_map(function(p) return { filename = p } end, changed)
+    cb(vim.json.encode({ files = files }), "")
+    return true
+  end
+  vim.notify = function(msg) notes[#notes + 1] = msg end
+  local ok, err = pcall(fn, compares)
+  api.graphql, api.run_async, vim.notify = orig_graphql, orig_async, orig_notify
+  if not ok then error(err, 0) end
+  return notes
+end
+
+h.run_test("Review: refresh applies viewed states and threads from GitHub", function()
+  load_pr()
+  with_server("bbb222", {}, function(compares)
+    review.refresh()
+    h.assert_equal(0, #compares, "same head needs no compare")
+  end)
+  local files = by_path(review.files())
+  h.assert_equal("dismissed", files["src/new_file.ts"].viewed)
+  h.assert_equal(0, files["src/new_file.ts"].threads.unresolved)
+  h.assert_equal("ok", files["src/existing.ts"].sync)
+end)
+
+h.run_test("Review: refresh flags files a new server head changed, once", function()
+  load_pr()
+  local notes = with_server("ccc333", { "src/existing.ts" }, function(compares)
+    review.refresh()
+    h.assert_equal(1, #compares)
+    h.assert_match("compare/bbb222%.%.%.ccc333", table.concat(compares[1], " "))
+    review.refresh()
+  end)
+  local files = by_path(review.files())
+  h.assert_equal("remote", files["src/existing.ts"].sync)
+  h.assert_equal("ok", files["src/new_file.ts"].sync)
+  h.assert_equal("bbb222", state.get_head_oid(), "the loaded head moves only on update")
+  h.assert_equal(1, #notes, "one notice per new head")
+  h.assert_match("R", notes[1])
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")

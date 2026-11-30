@@ -209,6 +209,17 @@ function M.set_files(nodes)
   end
 end
 
+-- Apply a refetched pullRequest node. Unlike set_pr, it keeps the loaded head
+-- and refs: the diff stays on what the user pulled until they pull again.
+function M.apply_server_pr(pr)
+  server_head_oid = pr.headRefOid
+  pr_title = pr.title
+  pr_state = pr.state
+  M.set_files(get(get(pr, "files", {}), "nodes", {}))
+  M.set_threads(get(get(pr, "reviewThreads", {}), "nodes", {}))
+  M.sync_pending_review(pr)
+end
+
 -- Track the viewer's pending review from a pullRequest node that selected
 -- `reviews(states: PENDING)`. GitHub opens one implicitly for a new thread and
 -- removes it once its last comment is deleted, so the plugin must follow the

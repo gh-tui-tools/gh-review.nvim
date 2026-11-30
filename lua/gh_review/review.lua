@@ -166,9 +166,62 @@ function M.set_viewed(paths, viewed)
   end)
 end
 
--- Refetch the PR from GitHub without touching the working tree.
-function M.refresh()
-  if not loaded() then return end
+local refreshing = false
+-- The server head we last told the user about, so each new head is announced once.
+local announced_head = ""
+
+-- Set sync = remote on the files the server head changed since the loaded
+-- head, then call `done`. A failed compare keeps the previous flags.
+local function update_remote_changes(done)
+  local loaded_head, server_head = state.get_head_oid(), state.get_server_head_oid()
+  if server_head == "" or server_head == loaded_head then
+    state.set_remote_changed({})
+    return done()
+  end
+  local endpoint = string.format("repos/%s/%s/compare/%s...%s",
+    state.get_owner(), state.get_name(), loaded_head, server_head)
+  require("gh_review.api").run_async({ "api", endpoint }, function(stdout, stderr)
+    if stderr == "" then
+      local ok, parsed = pcall(vim.json.decode, stdout)
+      if ok and type(parsed) == "table" then
+        state.set_remote_changed(vim.tbl_map(function(f) return f.filename end, parsed.files or {}))
+      end
+    end
+    if announced_head ~= server_head then
+      announced_head = server_head
+      vim.notify(string.format("[gh-review] PR has new commits (%s); press R to pull", server_head:sub(1, 7)))
+    end
+    done()
+  end)
+end
+
+-- Refetch the PR from GitHub: files, viewed states, threads, and the server
+-- head. The working tree and the loaded head stay as they are. `on_done`, if
+-- given, runs after a successful refresh. A call while one runs is dropped.
+---@param on_done? fun()
+function M.refresh(on_done)
+  if not loaded() or refreshing then return end
+  local pr_id = state.get_pr_id()
+  local graphql = require("gh_review.graphql")
+  local vars = { owner = state.get_owner(), name = state.get_name(), number = state.get_pr_number() }
+  refreshing = true
+  local ok, err = pcall(require("gh_review.api").graphql, graphql.QUERY_PR_DETAILS, vars, function(result, gql_err)
+    refreshing = false
+    -- Drop a response for a review that closed or changed while it ran.
+    if gql_err or state.get_pr_id() ~= pr_id then return end
+    local pr = (((result or {}).data or {}).repository or {}).pullRequest
+    if not pr then return end
+    state.apply_server_pr(pr)
+    update_remote_changes(function()
+      require("gh_review.diff").refresh_signs()
+      explorer().refresh()
+      if on_done then on_done() end
+    end)
+  end)
+  if not ok then
+    refreshing = false
+    error(err, 0)
+  end
 end
 
 -- Pull the PR's new commits (checkout mode), then refetch.
