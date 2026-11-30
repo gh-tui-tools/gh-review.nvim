@@ -25,6 +25,10 @@ local state = require("gh_review.state")
 ---@class gh_review.Review
 local M = {}
 
+local function explorer()
+  return require("gh_review.explorer")
+end
+
 local function loaded()
   return state.get_pr_id() ~= ""
 end
@@ -124,10 +128,42 @@ function M.prev_file_with_thread(from)
   return file_with_thread(from, -1)
 end
 
+-- Mark `paths` viewed (or not) on GitHub in one request. The explorer shows
+-- the change at once; if the request fails, each file goes back to its
+-- previous state and the PR is refetched, because GitHub may have applied
+-- some of the aliased mutations before the one that failed.
 ---@param paths string[]
 ---@param viewed boolean
 function M.set_viewed(paths, viewed)
   if not loaded() then return end
+  local target = viewed and "viewed" or "unviewed"
+  local changed, previous = {}, {}
+  for _, path in ipairs(paths) do
+    local before = state.get_viewed_state(path)
+    if before ~= target and not previous[path] then
+      changed[#changed + 1] = path
+      previous[path] = before
+    end
+  end
+  if #changed == 0 then return end
+
+  for _, path in ipairs(changed) do state.set_viewed_state(path, target) end
+  explorer().refresh()
+
+  local graphql = require("gh_review.graphql")
+  local vars = { pullRequestId = state.get_pr_id() }
+  for i, path in ipairs(changed) do vars["path" .. (i - 1)] = path end
+  require("gh_review.api").graphql(graphql.mutation_set_viewed(#changed, viewed), vars, function(_, err)
+    if not err then return end
+    for _, path in ipairs(changed) do
+      -- Leave alone a file the user toggled again while the request ran.
+      if state.get_viewed_state(path) == target then
+        state.set_viewed_state(path, previous[path])
+      end
+    end
+    explorer().refresh()
+    M.refresh()
+  end)
 end
 
 -- Refetch the PR from GitHub without touching the working tree.

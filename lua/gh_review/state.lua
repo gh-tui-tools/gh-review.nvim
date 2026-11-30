@@ -107,6 +107,13 @@ function M.set_file_checked(path, checked)
   viewed_states[path] = checked and "VIEWED" or nil
 end
 
+local VIEWED_TO_GITHUB = { viewed = "VIEWED", dismissed = "DISMISSED", unviewed = nil }
+
+-- Set a file to "viewed", "dismissed", or "unviewed".
+function M.set_viewed_state(path, viewed)
+  viewed_states[path] = VIEWED_TO_GITHUB[viewed]
+end
+
 -- "viewed", "dismissed", or "unviewed".
 function M.get_viewed_state(path)
   local v = viewed_states[path]

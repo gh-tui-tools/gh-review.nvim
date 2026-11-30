@@ -129,4 +129,81 @@ h.run_test("Review: file with thread is nil when only the current file qualifies
   h.assert_equal(nil, review.prev_file_with_thread("src/new_file.ts"))
 end)
 
+-- Replace api.graphql for the length of fn. `respond(query, vars)` returns
+-- what the callback receives: (result) or (nil, err).
+local function with_graphql(respond, fn)
+  local api = require("gh_review.api")
+  local original = api.graphql
+  local calls = {}
+  api.graphql = function(query, vars, cb)
+    calls[#calls + 1] = { query = query, vars = vars }
+    cb(respond(query, vars))
+    return true
+  end
+  local ok, err = pcall(fn, calls)
+  api.graphql = original
+  if not ok then error(err, 0) end
+end
+
+local function quiet(fn)
+  local original = vim.notify
+  vim.notify = function() end
+  local ok, err = pcall(fn)
+  vim.notify = original
+  if not ok then error(err, 0) end
+end
+
+h.run_test("Review: set_viewed marks many files in one request", function()
+  load_pr()
+  with_graphql(function() return { data = {} } end, function(calls)
+    review.set_viewed({ "src/new_file.ts", "src/existing.ts" }, true)
+    h.assert_equal(1, #calls)
+    local _, marks = calls[1].query:gsub("markFileAsViewed", "")
+    h.assert_equal(2, marks)
+    h.assert_equal("PR_abc123", calls[1].vars.pullRequestId)
+  end)
+  local files = by_path(review.files())
+  h.assert_equal("viewed", files["src/new_file.ts"].viewed)
+  h.assert_equal("viewed", files["src/existing.ts"].viewed)
+  h.assert_equal("unviewed", files["src/old_file.ts"].viewed)
+end)
+
+h.run_test("Review: set_viewed skips files already in that state", function()
+  load_pr(function(pr) pr.files.nodes[1].viewerViewedState = "VIEWED" end)
+  with_graphql(function() return { data = {} } end, function(calls)
+    review.set_viewed({ "src/new_file.ts" }, true)
+    h.assert_equal(0, #calls)
+    review.set_viewed({ "src/new_file.ts", "src/old_file.ts" }, false)
+    h.assert_equal(1, #calls)
+    h.assert_match("unmarkFileAsViewed", calls[1].query)
+    h.assert_false(calls[1].query:find("old_file") ~= nil or calls[1].vars.path1 ~= nil,
+      "only new_file.ts is sent")
+  end)
+  h.assert_equal("unviewed", by_path(review.files())["src/new_file.ts"].viewed)
+end)
+
+h.run_test("Review: set_viewed marks a dismissed file viewed", function()
+  load_pr(function(pr) pr.files.nodes[2].viewerViewedState = "DISMISSED" end)
+  with_graphql(function() return { data = {} } end, function(calls)
+    review.set_viewed({ "src/existing.ts" }, true)
+    h.assert_equal(1, #calls)
+  end)
+  h.assert_equal("viewed", by_path(review.files())["src/existing.ts"].viewed)
+end)
+
+h.run_test("Review: set_viewed restores the previous state when the request fails", function()
+  load_pr(function(pr) pr.files.nodes[2].viewerViewedState = "DISMISSED" end)
+  quiet(function()
+    with_graphql(function(query)
+      if query:find("mutation") then return nil, "GraphQL error: boom" end
+      return nil, "offline"
+    end, function()
+      review.set_viewed({ "src/new_file.ts", "src/existing.ts" }, true)
+    end)
+  end)
+  local files = by_path(review.files())
+  h.assert_equal("unviewed", files["src/new_file.ts"].viewed)
+  h.assert_equal("dismissed", files["src/existing.ts"].viewed)
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")

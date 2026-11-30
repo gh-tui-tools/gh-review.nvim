@@ -240,6 +240,19 @@ M.MUTATION_UNRESOLVE_THREAD = [[
   }
 ]]
 
+-- One request that marks (or unmarks) `count` files viewed. GitHub has no
+-- batch mutation, so each file gets an aliased field; paths go in $path0..N.
+function M.mutation_set_viewed(count, viewed)
+  local field = viewed and "markFileAsViewed" or "unmarkFileAsViewed"
+  local params, fields = { "$pullRequestId: ID!" }, {}
+  for i = 0, count - 1 do
+    params[#params + 1] = string.format("$path%d: String!", i)
+    fields[#fields + 1] = string.format(
+      "  f%d: %s(input: {pullRequestId: $pullRequestId, path: $path%d}) { clientMutationId }", i, field, i)
+  end
+  return string.format("mutation(%s) {\n%s\n}", table.concat(params, ", "), table.concat(fields, "\n"))
+end
+
 M.MUTATION_MARK_FILE_VIEWED = [[
   mutation($pullRequestId: ID!, $path: String!) {
     markFileAsViewed(input: {pullRequestId: $pullRequestId, path: $path}) {
