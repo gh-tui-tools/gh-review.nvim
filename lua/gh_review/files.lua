@@ -59,14 +59,19 @@ local function render()
   end
 end
 
-local function toggle_checked_under_cursor()
+local function path_under_cursor()
   local lnum = vim.fn.line(".")
-  if lnum <= 3 then return end
-  local file_idx = lnum - 3
+  -- First 3 lines are header
+  if lnum <= 3 then return nil end
+  local file_idx = lnum - 3 -- 1-indexed: line 4 = file 1
   local files = state.get_changed_files()
-  if file_idx < 1 or file_idx > #files then return end
-  local path = files[file_idx].path
+  if file_idx < 1 or file_idx > #files then return nil end
+  return files[file_idx].path
+end
 
+-- Flip a file's reviewed state and sync it to GitHub as "Viewed". Shared by
+-- the files list and the diff view.
+function M.toggle_viewed(path)
   -- Optimistically flip locally (M.rerender keeps the cursor in place), then
   -- sync the "Viewed" state to GitHub.
   local checked = not state.is_file_checked(path)
@@ -89,17 +94,17 @@ local function toggle_checked_under_cursor()
       end
     end
   end)
+  return checked
+end
+
+local function toggle_checked_under_cursor()
+  local path = path_under_cursor()
+  if path then M.toggle_viewed(path) end
 end
 
 local function open_file_under_cursor()
-  local lnum = vim.fn.line(".")
-  -- First 3 lines are header
-  if lnum <= 3 then return end
-  local file_idx = lnum - 3 -- 1-indexed: line 4 = file 1
-  local files = state.get_changed_files()
-  if file_idx < 1 or file_idx > #files then return end
-  local path = files[file_idx].path
-  require("gh_review.diff").open(path)
+  local path = path_under_cursor()
+  if path then require("gh_review.diff").open(path) end
 end
 
 local function refresh_and_render()
@@ -163,6 +168,17 @@ function M.open()
 
   setup_buffer()
   render()
+end
+
+-- Open (or jump to) the files list with the cursor on `path`'s line.
+function M.focus(path)
+  M.open()
+  for idx, f in ipairs(state.get_changed_files()) do
+    if f.path == path then
+      vim.api.nvim_win_set_cursor(0, { idx + 3, 0 })
+      return
+    end
+  end
 end
 
 function M.close()
