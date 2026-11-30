@@ -89,7 +89,10 @@ lua/gh_review/
   api.lua                     Async wrapper around the gh CLI
   graphql.lua                 GraphQL query/mutation constants
   state.lua                   Centralized state management
-  files.lua                   Changed files list buffer
+  review.lua                  Review API for file explorer adapters
+  explorer.lua                Owns the file explorer adapter and routes changed-files calls to it
+  watch.lua                   Local working-tree check and GitHub poll while a review is open
+  files.lua                   Changed files list buffer (the builtin file explorer adapter)
   diff.lua                    Side-by-side diff view with extmarks and virtual text
   thread.lua                  Thread/comment buffer for viewing and replying
 syntax/
@@ -192,9 +195,56 @@ Files changed (3)
 - Opens in a `botright` split, 12 lines high, with `winfixheight`.
 - Buffer type is `nofile` with `bufhidden=hide` (content survives when the window is closed and reopened via toggle).
 - `<CR>` opens the side-by-side diff for the file under the cursor.
-- `R` refreshes threads from GitHub and rerenders.
+- Each row starts with the file's viewed icon and sync icon (see "File state" below).
+- `<Space>` toggles the viewed state through `review.set_viewed()`.
+- `R` runs `review.update()`: pull, refetch, move to the new head.
 - `q` / `gf` closes the files list.
 - When the files list closes, `wincmd =` equalizes window heights, then a scroll nudge (`Ctrl-E` / `Ctrl-Y`) in each diff window forces scrollbind viewports to update.
+
+### File explorer adapters (`explorer.lua`, `review.lua`)
+
+The changed-files view is pluggable. `config.options.file_explorer` is `"builtin"` or a builder function. `explorer.start()` runs the builder once per review, after the PR loads, passing the `review` module; `explorer.stop()` closes and drops the adapter on `:GHReviewClose`. A builder that errors, or an adapter without `open`, `close`, `toggle` and `refresh`, falls back to `files.lua` with a warning. `reveal(path)` and `is_open()` are optional.
+
+The two directions are kept apart. The plugin calls the adapter only through the `gh_review.FileExplorerAdapter` methods, never through autocmds. The adapter calls the plugin only through `review.lua`, never through `state.lua`, so it cannot leave the review half-changed. Every `review` function is a no-op while no review is open.
+
+`files.lua` is the first adapter. This keeps one code path for both views and proves the interface covers what the built-in list needs. Picker integrations (Snacks, Telescope, neo-tree) live in user configuration, not here, which keeps the plugin free of UI dependencies.
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant A as Adapter
+  participant R as review.lua
+  participant C as Core (diff, state, watch)
+  C->>A: open() (review loaded)
+  U->>A: confirm a file
+  A->>R: open_file(path, {win})
+  R->>C: diff.open(path)
+  C->>A: reveal(path)
+  U->>A: mark selection viewed
+  A->>R: set_viewed(paths, true)
+  R->>C: optimistic state, one aliased mutation
+  C->>A: refresh()
+  C-->>C: poll tick / git diff
+  C->>A: refresh()
+  C->>A: close() (review closed)
+```
+
+#### File state
+
+Each file has two independent states, computed in the core so every adapter shows the same thing:
+
+- **`viewed`** (`unviewed` | `viewed` | `dismissed`) is GitHub's `viewerViewedState`. `DISMISSED` is a file marked viewed that a later push changed.
+- **`sync`** (`ok` | `remote` | `local`). `remote` means the server head changed the file since the *loaded head*, found with `gh api repos/{o}/{r}/compare/{loaded}...{server}`. `local` means the working tree differs from the loaded head, found with `git diff --name-only <loaded head> -- :(top)<paths>` (checkout workflow only). `local` wins when both apply.
+
+The plugin keeps two heads: the loaded head (`head_oid`), which the diff shows, and the server head (`server_head_oid`). Only `review.update()` moves the loaded head, after a successful `git pull --rebase --autostash`. A refresh never does, so the diff never changes under the user. GitHub cannot report anything about the working tree, which is why `local` needs git.
+
+#### Batched viewed state
+
+GitHub has no batch mutation for viewed state, so `set_viewed` sends one document with an aliased `markFileAsViewed`/`unmarkFileAsViewed` field per file. GitHub may apply some fields before one fails, so on failure each file returns to its previous state (keeping `DISMISSED`) and the PR is refetched to learn the truth.
+
+#### Watching (`watch.lua`)
+
+While a review is open, `watch.lua` runs the `local` check on `BufWritePost`, `FocusGained` and `TermClose` (a pull in another terminal, or in lazygit), and a `vim.uv` timer calls `review.refresh()` every `poll.interval` seconds (default 300). A tick is skipped while Neovim lacks focus, and a refresh that is already running drops the next one. The poll applies threads and viewed states at once, since they change no file content, and announces each new server head once.
 
 ### Side-by-side diff (`diff.lua`)
 
