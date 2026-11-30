@@ -3,12 +3,15 @@
 -- Consumers must read `M.options` at use time rather than capturing it at
 -- module load: plugin/gh_review.lua is sourced before any setup() call can run.
 
+local icons = require("gh_review.icons")
+
 local M = {}
 
 M.defaults = {
   fold = { enabled = true, level = 0 },
-  -- nil picks a glyph at draw time; see gh_review.icons
-  icons = { behind = nil },
+  -- "ascii", "nerdicons", or a map of every icon; nil picks a set at draw
+  -- time from the fonts in use, see gh_review.icons
+  icons = nil,
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -108,22 +111,32 @@ local function validate_fold(fold)
   return ok
 end
 
-local KNOWN_ICONS = { behind = true }
-
-local function validate_icons(icons)
-  if icons == nil then return true end
-  if type(icons) ~= "table" then
-    warn("icons must be a table")
+-- A map must name every icon: a partial one would leave a hole in the UI.
+local function validate_icons(option)
+  if option == nil then return true end
+  if type(option) == "string" then
+    if icons.SETS[option] then return true end
+    warn(string.format("unknown icon set %q (expected ascii or nerdicons)", option))
+    return false
+  end
+  if type(option) ~= "table" then
+    warn('icons must be "ascii", "nerdicons", or a table')
     return false
   end
 
   local ok = true
-  for key, value in pairs(icons) do
-    if not KNOWN_ICONS[key] then
-      warn(string.format("unknown icon %q (expected behind)", key))
+  for key, value in pairs(option) do
+    if icons.SETS.ascii[key] == nil then
+      warn(string.format("unknown icon %q", key))
       ok = false
     elseif type(value) ~= "string" then
       warn(string.format("icons.%s must be a string", key))
+      ok = false
+    end
+  end
+  for key in pairs(icons.SETS.ascii) do
+    if option[key] == nil then
+      warn(string.format("icons.%s is missing", key))
       ok = false
     end
   end

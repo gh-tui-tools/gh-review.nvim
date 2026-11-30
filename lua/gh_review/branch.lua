@@ -31,7 +31,7 @@ function M.compare(oid, remote, pr_number, callback)
   end)
 end
 
--- Text for a status: "up to date", "1 ahead", or "⚠ 2 behind, 1 ahead".
+-- Text for a status: "up to date", "1 ahead", or "! 2 behind, 1 ahead".
 -- Being behind gets the warning icon, since the review then reads stale code;
 -- an icon configured as "" drops it.
 function M.describe(status)

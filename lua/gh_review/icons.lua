@@ -1,12 +1,15 @@
--- Glyphs the UI draws. A glyph the user configured wins; otherwise a Nerd Font
--- glyph when one is likely installed, else a plain Unicode one.
-
-local config = require("gh_review.config")
+-- Glyphs the UI draws, from a built-in set or a map the user configured.
 
 local M = {}
 
-local NERD = { behind = "\u{f071}" } -- nf-fa-warning
-local PLAIN = { behind = "⚠" }
+M.SETS = {
+  ascii = {
+    behind = "!",
+  },
+  nerdicons = {
+    behind = "\u{f071}", -- nf-fa-warning
+  },
+}
 
 -- Neither mini.icons nor nvim-web-devicons has a warning icon, but both draw
 -- from a Nerd Font, so either one being present means that font is installed.
@@ -16,10 +19,12 @@ function M.has_nerd_font()
   return (pcall(require, "nvim-web-devicons"))
 end
 
+-- Required here, not at load, because config requires this module for SETS.
 function M.get(name)
-  local configured = config.options.icons[name]
-  if configured then return configured end
-  return (M.has_nerd_font() and NERD or PLAIN)[name]
+  local option = require("gh_review.config").options.icons
+  if type(option) == "table" then return option[name] end
+  local set = option or (M.has_nerd_font() and "nerdicons" or "ascii")
+  return M.SETS[set][name]
 end
 
 return M

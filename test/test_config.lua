@@ -106,15 +106,23 @@ h.run_test("Config: bad value type warns and leaves config unchanged", function(
   config.reset()
 end)
 
-h.run_test("Config: icons accept a string and reject anything else", function()
+h.run_test("Config: icons accept a set name or a full map", function()
+  for _, option in ipairs({ "ascii", "nerdicons", { behind = "!" } }) do
+    config.reset()
+    local msgs = capture_notify(function() config.setup({ icons = option }) end)
+    h.assert_equal(0, #msgs, "no validation warnings for " .. vim.inspect(option))
+    h.assert_equal(vim.inspect(option), vim.inspect(config.options.icons))
+  end
   config.reset()
-  local msgs = capture_notify(function() config.setup({ icons = { behind = "!" } }) end)
-  h.assert_equal(0, #msgs, "no validation warnings")
-  h.assert_equal("!", config.options.icons.behind)
-  config.reset()
-  msgs = capture_notify(function() config.setup({ icons = { behind = 1, ahead = "x" } }) end)
-  h.assert_equal(2, #msgs, "one warning per bad key")
-  h.assert_equal(nil, config.options.icons.behind, "config unchanged")
+end)
+
+h.run_test("Config: icons reject a bad set, a partial map, or a bad value", function()
+  for _, option in ipairs({ "emoji", 1, {}, { behind = 1 }, { behind = "!", ahead = "x" } }) do
+    config.reset()
+    local msgs = capture_notify(function() config.setup({ icons = option }) end)
+    h.assert_true(#msgs > 0, "should warn for " .. vim.inspect(option))
+    h.assert_equal(nil, config.options.icons, "config unchanged")
+  end
   config.reset()
 end)
 
