@@ -434,22 +434,25 @@ local syntax_map = {
 }
 
 -- Action declaration for diff buffers. `comment` and `suggestion` each own a
--- normal-mode and a visual-mode mapping with different handlers. M.goto_file
--- and M.close_diff are referenced through closures because they are defined
--- further down the module.
+-- normal-mode and a visual-mode mapping with different handlers. M.goto_file,
+-- M.toggle_viewed and M.close_diff are referenced through closures because
+-- they are defined further down the module.
 local ACTIONS = {
-  thread_open  = { { "n", open_thread_at_cursor,       "Open review thread" } },
-  comment      = { { "n", create_comment_at_cursor,    "New comment" },
-                   { "x", create_comment_visual,       "New comment (range)" } },
-  suggestion   = { { "n", create_suggestion_at_cursor, "New suggestion" },
-                   { "x", create_suggestion_visual,    "New suggestion (range)" } },
-  next_thread  = { { "n", jump_to_next_thread,         "Next review thread" } },
-  prev_thread  = { { "n", jump_to_prev_thread,         "Previous review thread" } },
-  preview      = { { "n", preview_thread_at_cursor,    "Preview thread" } },
-  toggle_files = { { "n", function() require("gh_review.files").toggle() end,
-                     "Toggle files list" } },
-  goto_file    = { { "n", function() M.goto_file() end, "Go to file (checkout only)" } },
-  close        = { { "n", function() M.close_diff() end, "Close diff" } },
+  thread_open   = { { "n", open_thread_at_cursor,       "Open review thread" } },
+  comment       = { { "n", create_comment_at_cursor,    "New comment" },
+                    { "x", create_comment_visual,       "New comment (range)" } },
+  suggestion    = { { "n", create_suggestion_at_cursor, "New suggestion" },
+                    { "x", create_suggestion_visual,    "New suggestion (range)" } },
+  next_thread   = { { "n", jump_to_next_thread,         "Next review thread" } },
+  prev_thread   = { { "n", jump_to_prev_thread,         "Previous review thread" } },
+  preview       = { { "n", preview_thread_at_cursor,    "Preview thread" } },
+  toggle_files  = { { "n", function() require("gh_review.files").toggle() end,
+                      "Toggle files list" } },
+  focus_files   = { { "n", function() require("gh_review.files").focus(state.get_diff_path()) end,
+                      "Show this file in the files list" } },
+  toggle_viewed = { { "n", function() M.toggle_viewed() end, "Toggle file reviewed" } },
+  goto_file     = { { "n", function() M.goto_file() end, "Go to file (checkout only)" } },
+  close         = { { "n", function() M.close_diff() end, "Close diff" } },
 }
 
 local function setup_diff_buffer(bufnr, name, path, content, real_file)
@@ -764,6 +767,13 @@ function M.open(path)
   local head_oid = state.get_head_oid()
 
   fetch_contents(base_oid, head_oid, path)
+end
+
+function M.toggle_viewed()
+  local path = state.get_diff_path()
+  if path == "" then return end
+  local checked = require("gh_review.files").toggle_viewed(path)
+  print(string.format("%s marked as %s", path, checked and "reviewed" or "not reviewed"))
 end
 
 function M.goto_file()

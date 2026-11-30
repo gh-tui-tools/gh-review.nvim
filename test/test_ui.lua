@@ -356,4 +356,55 @@ h.run_test("Files list: keymaps honour configuration", function()
   config.reset()
 end)
 
+h.run_test("Files list: focus puts the cursor on the given file", function()
+  state.reset()
+  state.set_pr(fixtures.mock_pr_data())
+  state.set_threads(fixtures.mock_thread_nodes())
+  state.set_repo_info("test-owner", "test-repo")
+
+  vim.cmd("enew")
+  local origin = vim.fn.win_getid()
+  files.focus("src/old_file.ts")
+
+  local winid = vim.fn.bufwinid(state.get_files_bufnr())
+  h.assert_true(winid ~= origin, "focus moved to the files window")
+  h.assert_equal(winid, vim.fn.win_getid(), "files window is current")
+  h.assert_equal(6, vim.api.nvim_win_get_cursor(winid)[1], "cursor on the third file")
+
+  -- Already open: focus jumps back and moves the cursor again.
+  vim.fn.win_gotoid(origin)
+  files.focus("src/new_file.ts")
+  h.assert_equal(winid, vim.fn.win_getid(), "same files window reused")
+  h.assert_equal(4, vim.api.nvim_win_get_cursor(winid)[1], "cursor on the first file")
+
+  files.close()
+end)
+
+h.run_test("Diff: toggle_viewed marks the diffed file and rerenders the list", function()
+  state.reset()
+  state.set_pr(fixtures.mock_pr_data())
+  state.set_threads(fixtures.mock_thread_nodes())
+  state.set_repo_info("test-owner", "test-repo")
+  files.open()
+  vim.cmd("wincmd k")
+  state.set_diff_path("src/existing.ts")
+
+  local api = require("gh_review.api")
+  local original = api.graphql
+  local captured
+  api.graphql = function(_, vars, callback)
+    captured = vars
+    callback({ data = { markFileAsViewed = { pullRequest = { id = "PR_abc123" } } } })
+  end
+  require("gh_review.diff").toggle_viewed()
+  api.graphql = original
+
+  h.assert_equal("src/existing.ts", captured.path, "mutation sent for the diffed file")
+  h.assert_true(state.is_file_checked("src/existing.ts"), "diffed file checked")
+  local lines = vim.api.nvim_buf_get_lines(state.get_files_bufnr(), 0, -1, false)
+  h.assert_match("^%[x%]", lines[5], "files list shows the file checked")
+
+  files.close()
+end)
+
 h.write_results("/tmp/gh_review_test_ui.txt")
