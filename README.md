@@ -54,15 +54,17 @@ require("gh_review").setup({
   fold = { enabled = true, level = 0 },
   keymaps = {
     diff = {
-      thread_open  = "gt",
-      comment      = "gc",
-      suggestion   = "gs",
-      next_thread  = "]t",
-      prev_thread  = "[t",
-      preview      = "K",
-      toggle_files = "gf",
-      goto_file    = "gF",
-      close        = "q",
+      thread_open   = "gt",
+      comment       = "gc",
+      suggestion    = "gs",
+      next_thread   = "]t",
+      prev_thread   = "[t",
+      preview       = "K",
+      toggle_files  = "gf",
+      focus_files   = "gl",
+      toggle_viewed = "gV",
+      goto_file     = "gF",
+      close         = "q",
     },
     files = {
       open          = "<CR>",
@@ -198,6 +200,8 @@ gF                      Jump to the file with LSP (checkout only)
 | `[t`  | Jump to the previous review thread                    |
 | `K`   | Preview the thread at cursor (floating window)        |
 | `gf`  | Toggle the files list                                 |
+| `gl`  | Go to the files list, cursor on the current file      |
+| `gV`  | Toggle the current file’s reviewed state              |
 | `gF`  | Go to file at cursor line (checkout only)              |
 | `q`   | Close the diff view                                   |
 

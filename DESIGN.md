@@ -285,6 +285,8 @@ All keymaps include `desc` fields, making them discoverable via which-key.nvim a
 | `[t`  | Jump to previous thread sign                        |
 | `K`   | Preview thread at cursor (floating window)          |
 | `gf`  | Toggle the files list                               |
+| `gl`  | Go to the files list, cursor on the current file    |
+| `gV`  | Toggle the current file's reviewed state            |
 | `gF`  | Go to file at cursor line (checkout only)           |
 | `q`   | Close the diff view                                 |
 

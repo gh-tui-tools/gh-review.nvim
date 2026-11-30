@@ -173,6 +173,10 @@ K                       Preview the thread at the cursor line in a floating
                         window.  Lighter than `gt` — no split, no reply
                         area.  Close with `q`, `<Esc>`, or |BufLeave|.
 gf                      Toggle the files list.
+gl                      Go to the files list, with the cursor on the file
+                        in the diff view.  Opens the list if it is closed.
+gV                      Toggle the reviewed state of the file in the diff
+                        view.  Same as `<Space>` in the files list.
 gF                      Go to the file at the cursor line (checkout workflow
                         only, right buffer only).  Closes the diff view and
                         opens the working-tree file with full LSP support.
@@ -371,15 +375,17 @@ leader key.
 Defaults, by surface: >lua
 
     diff = {
-      thread_open  = "gt",
-      comment      = "gc",
-      suggestion   = "gs",
-      next_thread  = "]t",
-      prev_thread  = "[t",
-      preview      = "K",
-      toggle_files = "gf",
-      goto_file    = "gF",
-      close        = "q",
+      thread_open   = "gt",
+      comment       = "gc",
+      suggestion    = "gs",
+      next_thread   = "]t",
+      prev_thread   = "[t",
+      preview       = "K",
+      toggle_files  = "gf",
+      focus_files   = "gl",
+      toggle_viewed = "gV",
+      goto_file     = "gF",
+      close         = "q",
     },
     files = {
       open          = "<CR>",
