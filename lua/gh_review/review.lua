@@ -247,10 +247,19 @@ local function adopt_server_head()
   end)
 end
 
+-- What to pull: the head branch from the remote of the head repo, or else the
+-- PR's pull/N/head ref from the base remote, which also covers a deleted fork.
+local function pull_source()
+  local remotes = require("gh_review.remotes")
+  local remote = remotes.find(remotes.list(), state.get_host(),
+    state.get_head_repo_owner(), state.get_head_repo_name())
+  if remote then return remote, state.get_head_ref() end
+  return state.get_remote(), string.format("pull/%d/head", state.get_pr_number())
+end
+
 -- Pull the PR's new commits into the working tree (checkout mode), then
--- refetch and move the loaded head to the server head. The pull uses the
--- branch's upstream, which the checkout set up. If git fails, the review
--- stays on the old head.
+-- refetch and move the loaded head to the server head. If git fails, the
+-- review stays on the old head.
 function M.update()
   if not loaded() then return end
   local pr_id = state.get_pr_id()
@@ -262,7 +271,8 @@ function M.update()
   if not state.is_local_checkout() then return refetch() end
 
   print("Pulling new commits...")
-  require("gh_review.api").run_cmd_async({ "git", "pull", "--rebase", "--autostash" }, function(_, stderr, code)
+  local remote, ref = pull_source()
+  require("gh_review.api").run_cmd_async({ "git", "pull", "--rebase", "--autostash", remote, ref }, function(_, stderr, code)
     if code ~= 0 then
       vim.notify("[gh-review] git pull failed: " .. vim.trim(stderr), vim.log.levels.ERROR)
       return

@@ -336,9 +336,10 @@ gf                      Close the files list (same as q).
 R                       Pull new commits, refetch the PR, move the review to
                         the new head and reload the open diff.  In the
                         checkout workflow this runs
-                        `git pull --rebase --autostash` on the branch's
-                        upstream; if it fails, the review stays on the old
-                        head.  Without a checkout it only refetches.
+                        `git pull --rebase --autostash` of the head branch
+                        from the head repo's remote, or of pull/N/head from
+                        the base remote; if it fails, the review stays on
+                        the old head.  Without a checkout it only refetches.
 
 ==============================================================================
 9. Statusline                                          *gh-review-statusline*

@@ -143,8 +143,9 @@ plugin checks the working tree when the review loads, after `R`, and on
 show at once, and new commits mark files `remote` without touching your
 working tree.
 
-`R` pulls the new commits (`git pull --rebase --autostash` on the branch’s
-upstream), refetches the PR, moves the review to the new head and reloads
+`R` pulls the new commits (`git pull --rebase --autostash` of the head branch
+from the head repo’s remote, or of `pull/<N>/head` from the base remote when
+no remote points at the head repo), refetches the PR, moves the review to the new head and reloads
 the open diff. Without a checkout it only refetches. If the pull fails, the
 review stays on the old head.
 

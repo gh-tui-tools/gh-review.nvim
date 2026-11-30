@@ -372,4 +372,32 @@ h.run_test("Review: a refresh requested while one runs still gets its callback",
   h.assert_equal(1, done)
 end)
 
+h.run_test("Review: update pulls the head branch from the remote of the head repo", function()
+  local remotes = require("gh_review.remotes")
+  local original = remotes.list
+  local ok, err = pcall(function()
+    load_pr()
+    state.set_repo_info("test-owner", "test-repo", "github.com", "upstream")
+    state.set_local_checkout(true)
+    remotes.list = function()
+      return { { name = "mine", url = "git@github.com:testowner/testrepo.git", resolved = "" } }
+    end
+    with_update_env(0, function(log)
+      review.update()
+      h.assert_equal("git pull --rebase --autostash mine feature-x", log.git[1])
+    end)
+
+    load_pr()
+    state.set_repo_info("test-owner", "test-repo", "github.com", "upstream")
+    state.set_local_checkout(true)
+    remotes.list = function() return {} end
+    with_update_env(0, function(log)
+      review.update()
+      h.assert_equal("git pull --rebase --autostash upstream pull/42/head", log.git[1])
+    end)
+  end)
+  remotes.list = original
+  if not ok then error(err, 0) end
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")
