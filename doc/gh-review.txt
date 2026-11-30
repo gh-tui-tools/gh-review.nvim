@@ -303,7 +303,7 @@ diff stats and thread counts: >
 <
 On a local checkout, the "Files changed" line also compares the local
 branch with the PR's head on GitHub: `Local branch: up to date`, `1 ahead`,
-or `⚠ 2 behind, 1 ahead`. The warning icon marks a clone that lacks the
+or `! 2 behind, 1 ahead`. The warning icon marks a clone that lacks the
 PR's newest commits; see |gh-review-icons|. The comparison fetches `pull/<number>/head` when the clone lacks
 the head commit, and runs again on each refresh (R).
 
@@ -327,7 +327,7 @@ Returns an empty string when no review is active, or a summary like
 `PR #42 · reviewing · 4 threads`.
 
 On a local checkout, the summary also says when the local branch differs
-from the PR's head on GitHub, for example `PR #42 · ⚠ 2 behind, 1 ahead ·
+from the PR's head on GitHub, for example `PR #42 · ! 2 behind, 1 ahead ·
 reviewing`. The warning icon marks a clone that lacks the PR's newest
 commits, so the diff you review is stale; run `git pull` to catch up.
 
@@ -433,14 +433,21 @@ fold level you configured.
 ICONS ~
                                                             *gh-review-icons*
 
-`icons.behind` is the icon before the count when the local branch is behind
-the PR's head.  Unset, it is the Nerd Font warning glyph (U+F071) when
-mini.icons or nvim-web-devicons is loaded, or `vim.g.have_nerd_font` is true,
-and `⚠` otherwise.  Neither plugin has a warning icon of its own; either one
-being loaded only shows that a Nerd Font is installed.  Set
-`vim.g.have_nerd_font = false` to keep `⚠` with those plugins. >lua
+`icons` picks the glyphs the plugin draws: "ascii", "nerdicons", or a map
+that defines every icon.  A map missing an icon is rejected.
 
-    icons = { behind = "!" },  -- any string; "" drops the icon
+    Icon      "ascii"   "nerdicons"
+    behind    !         U+F071 (nf-fa-warning)
+
+`behind` marks a local branch that lacks the PR's newest commits.
+
+Unset, `icons` is "nerdicons" when mini.icons or nvim-web-devicons is loaded,
+or `vim.g.have_nerd_font` is true, and "ascii" otherwise.  Neither plugin has
+a warning icon of its own; either one being loaded only shows that a Nerd
+Font is installed. >lua
+
+    icons = "nerdicons",
+    icons = { behind = "⚠" },  -- any string; "" drops the icon
 <
 ==============================================================================
  vim:tw=78:ts=8:ft=help:norl:
