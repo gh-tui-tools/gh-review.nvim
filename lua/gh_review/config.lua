@@ -7,6 +7,19 @@ local M = {}
 
 M.defaults = {
   fold = { enabled = true, level = 0 },
+  -- "builtin", or a function(review) returning a gh_review.FileExplorerAdapter.
+  file_explorer = "builtin",
+  -- Seconds between checks of GitHub for new commits, threads and viewed state.
+  poll = { enabled = true, interval = 300 },
+  -- Nerd Font glyphs, written as escapes so no editor mangles them.
+  icons = {
+    unviewed    = "\u{F0131}", -- nf-md-checkbox_blank_outline
+    viewed      = "\u{F0132}", -- nf-md-checkbox_marked
+    dismissed   = "\u{F0856}", -- nf-md-checkbox_intermediate
+    sync_remote = "\u{F0162}", -- nf-md-cloud_download
+    sync_local  = "\u{F03EB}", -- nf-md-pencil
+    thread      = "\u{F0182}", -- nf-md-comment_outline
+  },
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -14,6 +27,8 @@ M.defaults = {
       suggestion   = "gs",
       next_thread  = "]t",
       prev_thread  = "[t",
+      next_file_thread = "]T",
+      prev_file_thread = "[T",
       preview      = "K",
       toggle_files = "gf",
       goto_file    = "gF",
@@ -22,7 +37,7 @@ M.defaults = {
     files = {
       open          = "<CR>",
       toggle_viewed = "<Space>",
-      refresh       = "R",
+      update        = "R",
       toggle_files  = "gf",
       close         = "q",
     },
@@ -106,14 +121,81 @@ local function validate_fold(fold)
   return ok
 end
 
--- Accept `fold = false` as shorthand for `fold = { enabled = false }`.
+local function validate_file_explorer(value)
+  if value == nil or value == "builtin" or type(value) == "function" then return true end
+  warn('file_explorer must be "builtin" or a function returning a file explorer adapter')
+  return false
+end
+
+local MIN_POLL_INTERVAL = 30
+
+local function validate_poll(poll)
+  if poll == nil then return true end
+  if type(poll) ~= "table" then
+    warn("poll must be a table or false")
+    return false
+  end
+
+  local ok = true
+  for key, value in pairs(poll) do
+    if key == "enabled" then
+      if type(value) ~= "boolean" then
+        warn("poll.enabled must be a boolean")
+        ok = false
+      end
+    elseif key == "interval" then
+      if type(value) ~= "number" or value % 1 ~= 0 or value < MIN_POLL_INTERVAL then
+        warn(string.format("poll.interval must be a whole number of seconds, at least %d", MIN_POLL_INTERVAL))
+        ok = false
+      end
+    else
+      warn(string.format("unknown poll option %q (expected enabled or interval)", key))
+      ok = false
+    end
+  end
+  return ok
+end
+
+local function validate_icons(icons)
+  if icons == nil then return true end
+  if type(icons) ~= "table" then
+    warn("icons must be a table")
+    return false
+  end
+
+  local ok = true
+  for name, value in pairs(icons) do
+    if M.defaults.icons[name] == nil then
+      warn(string.format("unknown icon %q", name))
+      ok = false
+    elseif type(value) ~= "string" then
+      warn(string.format("icons.%s must be a string", name))
+      ok = false
+    end
+  end
+  return ok
+end
+
+-- Accept `fold = false` and `poll = false` as shorthand for `{ enabled = false }`,
+-- and the old `keymaps.files.refresh` name for `keymaps.files.update`.
 local function normalize(opts)
   opts = vim.deepcopy(opts or {})
   if opts.fold == false then
     opts.fold = { enabled = false }
   end
+  if opts.poll == false then
+    opts.poll = { enabled = false }
+  end
+  local files = type(opts.keymaps) == "table" and type(opts.keymaps.files) == "table" and opts.keymaps.files
+  if files and files.refresh ~= nil then
+    warn("keymaps.files.refresh is deprecated; use keymaps.files.update")
+    if files.update == nil then files.update = files.refresh end
+    files.refresh = nil
+  end
   return opts
 end
+
+local TOP_LEVEL = { fold = true, keymaps = true, file_explorer = true, poll = true, icons = true }
 
 -- Merge user options over the defaults. A call containing any invalid key is
 -- rejected whole, so a typo fails loudly rather than half-applying.
@@ -122,12 +204,15 @@ function M.setup(opts)
 
   local ok = true
   for key in pairs(opts) do
-    if key ~= "fold" and key ~= "keymaps" then
-      warn(string.format("unknown option %q (expected fold or keymaps)", key))
+    if not TOP_LEVEL[key] then
+      warn(string.format("unknown option %q (expected fold, keymaps, file_explorer, poll, or icons)", key))
       ok = false
     end
   end
   if not validate_fold(opts.fold) then ok = false end
+  if not validate_file_explorer(opts.file_explorer) then ok = false end
+  if not validate_poll(opts.poll) then ok = false end
+  if not validate_icons(opts.icons) then ok = false end
   if not validate_keymaps(opts.keymaps) then ok = false end
   if not ok then return end
 

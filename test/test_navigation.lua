@@ -230,7 +230,7 @@ h.run_test("Files list keymaps have desc fields", function()
     if m.lhs == "R" then r_desc = m.desc end
   end
   h.assert_equal("Open diff", cr_desc)
-  h.assert_equal("Refresh threads", r_desc)
+  h.assert_equal("Pull new commits and refresh", r_desc)
 
   vim.cmd("bwipeout! " .. bufnr)
 end)

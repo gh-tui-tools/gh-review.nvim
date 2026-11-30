@@ -112,7 +112,7 @@ end
 local ACTIONS = {
   open          = { { "n", open_file_under_cursor,      "Open diff" } },
   toggle_viewed = { { "n", toggle_checked_under_cursor, "Toggle file reviewed" } },
-  refresh       = { { "n", refresh_and_render,          "Refresh threads" } },
+  update        = { { "n", refresh_and_render,          "Pull new commits and refresh" } },
   toggle_files  = { { "n", function() M.close() end,    "Close files list" } },
   close         = { { "n", function() M.close() end,    "Close files list" } },
 }
