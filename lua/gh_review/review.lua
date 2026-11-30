@@ -170,6 +170,8 @@ function M.set_viewed(paths, viewed)
 end
 
 local refreshing = false
+-- on_done callbacks of refreshes requested while one ran; the running one serves them.
+local waiting = {}
 -- The server head we last told the user about, so each new head is announced once.
 local announced_head = ""
 
@@ -200,16 +202,21 @@ end
 
 -- Refetch the PR from GitHub: files, viewed states, threads, and the server
 -- head. The working tree and the loaded head stay as they are. `on_done`, if
--- given, runs after a successful refresh. A call while one runs is dropped.
+-- given, runs after a successful refresh. A call while one runs sends no
+-- second request; its on_done runs when the running one finishes.
 ---@param on_done? fun()
 function M.refresh(on_done)
-  if not loaded() or refreshing then return end
+  if not loaded() then return end
+  if on_done then waiting[#waiting + 1] = on_done end
+  if refreshing then return end
   local pr_id = state.get_pr_id()
   local graphql = require("gh_review.graphql")
   local vars = { owner = state.get_owner(), name = state.get_name(), number = state.get_pr_number() }
   refreshing = true
   local ok, err = pcall(require("gh_review.api").graphql, graphql.QUERY_PR_DETAILS, vars, function(result, gql_err)
     refreshing = false
+    local callbacks = waiting
+    waiting = {}
     -- Drop a response for a review that closed or changed while it ran.
     if gql_err or state.get_pr_id() ~= pr_id then return end
     local pr = (((result or {}).data or {}).repository or {}).pullRequest
@@ -218,11 +225,12 @@ function M.refresh(on_done)
     update_remote_changes(function()
       require("gh_review.diff").refresh_signs()
       explorer().refresh()
-      if on_done then on_done() end
+      for _, fn in ipairs(callbacks) do fn() end
     end)
   end)
   if not ok then
     refreshing = false
+    waiting = {}
     error(err, 0)
   end
 end

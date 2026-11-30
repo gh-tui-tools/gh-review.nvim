@@ -354,4 +354,22 @@ h.run_test("Review: on_open runs after the real diff is shown", function()
   h.assert_true(shown, "on_open runs once show_diff finishes")
 end)
 
+h.run_test("Review: a refresh requested while one runs still gets its callback", function()
+  load_pr()
+  local api = require("gh_review.api")
+  local original = api.graphql
+  local pending = {}
+  api.graphql = function(_, _, cb) pending[#pending + 1] = cb; return true end
+  local done = 0
+  local ok, err = pcall(function()
+    review.refresh()
+    review.refresh(function() done = done + 1 end)
+    h.assert_equal(1, #pending, "no second request while one runs")
+    pending[1](fixtures.mock_pr_data())
+  end)
+  api.graphql = original
+  if not ok then error(err, 0) end
+  h.assert_equal(1, done)
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")
