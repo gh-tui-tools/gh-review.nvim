@@ -220,7 +220,7 @@ h.run_test("Files list keymaps have desc fields", function()
   config.reset()
   config.apply_keymaps(bufnr, "files", {
     open    = { { "n", function() end, "Open diff" } },
-    refresh = { { "n", function() end, "Refresh threads" } },
+    update  = { { "n", function() end, "Pull new commits and refresh" } },
   })
 
   local maps = vim.api.nvim_buf_get_keymap(bufnr, "n")
