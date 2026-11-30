@@ -3,7 +3,7 @@
 local api_mod = require("gh_review.api")
 local graphql = require("gh_review.graphql")
 local state = require("gh_review.state")
-local files = require("gh_review.files")
+local explorer = require("gh_review.explorer")
 local diff = require("gh_review.diff")
 local thread = require("gh_review.thread")
 local config = require("gh_review.config")
@@ -175,7 +175,8 @@ function M.open(pr_number_str)
 
     local function load_ui()
       fetch_merge_base(function()
-        files.open()
+        explorer.start()
+        explorer.open()
         print(string.format("PR #%d loaded: %s", state.get_pr_number(), state.get_pr_title()))
       end)
     end
@@ -227,7 +228,7 @@ end
 
 -- Toggle the files list.
 function M.toggle_files()
-  files.toggle()
+  explorer.toggle()
 end
 
 -- Start a pending review.
@@ -366,7 +367,7 @@ function M.refresh_threads(on_done)
     state.set_threads(thread_nodes)
     state.sync_pending_review(pr)
     diff.refresh_signs()
-    files.rerender()
+    explorer.refresh()
     print("Threads refreshed")
     if on_done then on_done() end
   end)
@@ -406,7 +407,7 @@ function M.close()
 
   step("thread teardown", thread.close_thread_buffer)
   step("diff teardown", diff.close_diff)
-  step("files list teardown", files.close)
+  step("file explorer teardown", explorer.stop)
 
   -- Wipe any remaining gh-review buffers
   for _, bufinfo in ipairs(vim.fn.getbufinfo()) do

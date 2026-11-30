@@ -248,11 +248,12 @@ h.run_test("Files list: toggle marks file viewed and persists on success", funct
   state.set_pr(fixtures.mock_pr_data())
   state.set_threads(fixtures.mock_thread_nodes())
   state.set_repo_info("test-owner", "test-repo")
+  require("gh_review.explorer").start()
   files.open()
 
   local captured = toggle_file_row(4, { result = { data = { markFileAsViewed = { pullRequest = { id = "PR_abc123" } } } } })
 
-  h.assert_equal("src/new_file.ts", captured.vars.path, "mutation sent for the file under cursor")
+  h.assert_equal("src/new_file.ts", captured.vars.path0, "mutation sent for the file under cursor")
   h.assert_equal("PR_abc123", captured.vars.pullRequestId, "mutation includes PR id")
   h.assert_true(state.is_file_checked("src/new_file.ts"), "file stays checked after successful mutation")
 
@@ -268,6 +269,7 @@ h.run_test("Files list: toggle reverts optimistic state on failure", function()
   state.set_pr(fixtures.mock_pr_data())
   state.set_threads(fixtures.mock_thread_nodes())
   state.set_repo_info("test-owner", "test-repo")
+  require("gh_review.explorer").start()
   files.open()
 
   toggle_file_row(4, { result = nil, err = "GraphQL error: boom" })
@@ -284,6 +286,7 @@ h.run_test("Files list: stale in-flight failure does not clobber newer toggle", 
   state.set_pr(fixtures.mock_pr_data())
   state.set_threads(fixtures.mock_thread_nodes())
   state.set_repo_info("test-owner", "test-repo")
+  require("gh_review.explorer").start()
   files.open()
 
   -- Leave the first toggle's request in flight, then toggle again before it
@@ -332,7 +335,7 @@ h.run_test("Files list: keymaps honour configuration", function()
   if stale ~= -1 then vim.cmd("silent! bwipeout! " .. stale) end
 
   config.reset()
-  config.setup({ keymaps = { files = { toggle_viewed = "v", refresh = false } } })
+  config.setup({ keymaps = { files = { toggle_viewed = "v", update = false } } })
 
   state.reset()
   state.set_pr(fixtures.mock_pr_data())
@@ -349,7 +352,7 @@ h.run_test("Files list: keymaps honour configuration", function()
 
   h.assert_true(mapped("n", "v") ~= nil, "toggle_viewed remapped to v")
   h.assert_true(mapped("n", " ") == nil, "default <Space> no longer mapped")
-  h.assert_true(mapped("n", "R") == nil, "refresh disabled")
+  h.assert_true(mapped("n", "R") == nil, "update disabled")
   h.assert_true(mapped("n", "q") ~= nil, "untouched default still mapped")
 
   files.close()

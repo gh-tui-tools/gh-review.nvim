@@ -446,7 +446,7 @@ local ACTIONS = {
   next_thread  = { { "n", jump_to_next_thread,         "Next review thread" } },
   prev_thread  = { { "n", jump_to_prev_thread,         "Previous review thread" } },
   preview      = { { "n", preview_thread_at_cursor,    "Preview thread" } },
-  toggle_files = { { "n", function() require("gh_review.files").toggle() end,
+  toggle_files = { { "n", function() require("gh_review.explorer").toggle() end,
                      "Toggle files list" } },
   goto_file    = { { "n", function() M.goto_file() end, "Go to file (checkout only)" } },
   close        = { { "n", function() M.close_diff() end, "Close diff" } },
@@ -756,6 +756,7 @@ end
 
 function M.open(path)
   state.set_diff_path(path)
+  require("gh_review.explorer").reveal(path)
 
   local base_oid = state.get_merge_base_oid()
   if base_oid == "" then

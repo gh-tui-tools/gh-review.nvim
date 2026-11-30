@@ -66,29 +66,7 @@ local function toggle_checked_under_cursor()
   local files = state.get_changed_files()
   if file_idx < 1 or file_idx > #files then return end
   local path = files[file_idx].path
-
-  -- Optimistically flip locally (M.rerender keeps the cursor in place), then
-  -- sync the "Viewed" state to GitHub.
-  local checked = not state.is_file_checked(path)
-  state.set_file_checked(path, checked)
-  M.rerender()
-
-  local api = require("gh_review.api")
-  local graphql = require("gh_review.graphql")
-  local mutation = checked and graphql.MUTATION_MARK_FILE_VIEWED or graphql.MUTATION_UNMARK_FILE_VIEWED
-  local vars = { pullRequestId = state.get_pr_id(), path = path }
-  api.graphql(mutation, vars, function(result, err)
-    local data = ((result or {}).data) or {}
-    local ok = not err and (data.markFileAsViewed or data.unmarkFileAsViewed)
-    if not ok then
-      -- Revert, unless the user re-toggled this file while the request was in
-      -- flight (which would make this a stale response we'd be clobbering).
-      if state.is_file_checked(path) == checked then
-        state.set_file_checked(path, not checked)
-        M.rerender()
-      end
-    end
-  end)
+  require("gh_review.review").set_viewed({ path }, not state.is_file_checked(path))
 end
 
 local function open_file_under_cursor()
@@ -206,6 +184,24 @@ function M.rerender()
       vim.fn.win_gotoid(winid)
       render()
       vim.fn.win_gotoid(save_winid)
+    end
+  end
+end
+
+-- gh_review.FileExplorerAdapter methods, so this list is the builtin adapter.
+M.refresh = function() M.rerender() end
+
+function M.is_open()
+  local bufnr = state.get_files_bufnr()
+  return bufnr ~= -1 and vim.fn.bufexists(bufnr) == 1 and vim.fn.bufwinid(bufnr) ~= -1
+end
+
+function M.reveal(path)
+  if not M.is_open() then return end
+  for i, f in ipairs(state.get_changed_files()) do
+    if f.path == path then
+      vim.api.nvim_win_set_cursor(vim.fn.bufwinid(state.get_files_bufnr()), { i + 3, 0 })
+      return
     end
   end
 end
