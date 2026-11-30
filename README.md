@@ -196,7 +196,7 @@ The adapter acts on the review only through `review`
 | `files()` | The changed files in PR order: `{ path, change_type, additions, deletions, viewed, sync, threads = { total, unresolved } }` |
 | `current_file()` | The path in the diff, or `nil` |
 | `pr()` | `{ number, title, url, owner, name }` |
-| `open_file(path, { win = winid })` | Open the diff for `path` in window `win` (default: the current window) |
+| `open_file(path, { win = winid, on_open = fn })` | Open the diff for `path` in window `win` (default: the current window); `on_open` runs once it is on screen |
 | `set_viewed(paths, viewed)` | Mark files viewed or not, in one request; shown at once, restored if it fails |
 | `next_file_with_thread(from?)` / `prev_file_with_thread(from?)` | The next or previous other file with an unresolved thread, wrapping around |
 | `refresh()` | Refetch the PR from GitHub |

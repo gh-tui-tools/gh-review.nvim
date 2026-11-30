@@ -531,6 +531,8 @@ pr()                    `{ number, title, url, owner, name }`.
 open_file({path}, {opts})
                         Open the diff for {path}.  `opts.win` is the window
                         to open it in; the default is the current window.
+                        `opts.on_open` runs once the diff is on screen, for
+                        example to move focus back to the explorer.
 set_viewed({paths}, {viewed})
                         Mark {paths} viewed (true) or not (false) in one
                         request.  The change shows at once; if the request
