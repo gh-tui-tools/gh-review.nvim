@@ -93,4 +93,40 @@ h.run_test("Review: current_file() is the path in the diff", function()
   h.assert_equal("src/existing.ts", review.current_file())
 end)
 
+h.run_test("Review: next file with thread skips files with only resolved threads", function()
+  load_pr(function(pr)
+    -- Resolve every thread on new_file.ts, so only existing.ts qualifies.
+    pr.reviewThreads.nodes[1].isResolved = true
+  end)
+  h.assert_equal("src/existing.ts", review.next_file_with_thread("src/old_file.ts"))
+  h.assert_equal("src/existing.ts", review.next_file_with_thread("src/new_file.ts"))
+end)
+
+h.run_test("Review: next file with thread follows PR order and wraps", function()
+  load_pr()
+  h.assert_equal("src/existing.ts", review.next_file_with_thread("src/new_file.ts"))
+  h.assert_equal("src/new_file.ts", review.next_file_with_thread("src/existing.ts"))
+  h.assert_equal("src/new_file.ts", review.next_file_with_thread("src/old_file.ts"))
+end)
+
+h.run_test("Review: prev file with thread follows PR order backwards and wraps", function()
+  load_pr()
+  h.assert_equal("src/existing.ts", review.prev_file_with_thread("src/new_file.ts"))
+  h.assert_equal("src/new_file.ts", review.prev_file_with_thread("src/existing.ts"))
+  h.assert_equal("src/existing.ts", review.prev_file_with_thread("src/old_file.ts"))
+end)
+
+h.run_test("Review: file with thread starts from the current diff file", function()
+  load_pr()
+  h.assert_equal("src/new_file.ts", review.next_file_with_thread())
+  state.set_diff_path("src/new_file.ts")
+  h.assert_equal("src/existing.ts", review.next_file_with_thread())
+end)
+
+h.run_test("Review: file with thread is nil when only the current file qualifies", function()
+  load_pr(function(pr) pr.reviewThreads.nodes[3].isResolved = true; pr.reviewThreads.nodes[4].isResolved = true end)
+  h.assert_equal(nil, review.next_file_with_thread("src/new_file.ts"))
+  h.assert_equal(nil, review.prev_file_with_thread("src/new_file.ts"))
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")

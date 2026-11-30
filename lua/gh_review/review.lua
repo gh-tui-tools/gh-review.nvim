@@ -91,16 +91,37 @@ function M.open_file(path, opts)
   require("gh_review.diff").open(path)
 end
 
----@param from? string
----@return string?
-function M.next_file_with_thread(from)
+-- Walk the files from `from` in `step` direction, wrapping around, and return
+-- the first other file with an unresolved thread.
+local function file_with_thread(from, step)
   if not loaded() then return nil end
+  local files = M.files()
+  local n = #files
+  if n == 0 then return nil end
+  from = from or M.current_file()
+  local start = step > 0 and 0 or n + 1
+  for i, f in ipairs(files) do
+    if f.path == from then start = i break end
+  end
+  for k = 1, n do
+    local f = files[((start - 1 + k * step) % n) + 1]
+    if f.path ~= from and f.threads.unresolved > 0 then
+      return f.path
+    end
+  end
+  return nil
 end
 
----@param from? string
+---@param from? string defaults to the current diff file
+---@return string?
+function M.next_file_with_thread(from)
+  return file_with_thread(from, 1)
+end
+
+---@param from? string defaults to the current diff file
 ---@return string?
 function M.prev_file_with_thread(from)
-  if not loaded() then return nil end
+  return file_with_thread(from, -1)
 end
 
 ---@param paths string[]
