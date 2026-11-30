@@ -3,6 +3,7 @@
 local state = require("gh_review.state")
 local config = require("gh_review.config")
 local win = require("gh_review.win")
+local branch = require("gh_review.branch")
 
 local M = {}
 
@@ -25,7 +26,12 @@ local function render()
   local pr_url = string.format("https://%s/%s/%s/pull/%d",
     state.get_host(), state.get_owner(), state.get_name(), pr_number)
   lines[#lines + 1] = string.format("%s: %s", pr_url, pr_title)
-  lines[#lines + 1] = string.format("Files changed (%d)", #files)
+  local files_line = string.format("Files changed (%d)", #files)
+  local branch_text = branch.describe(state.get_branch_status())
+  if branch_text then
+    files_line = files_line .. " · Local branch: " .. branch_text
+  end
+  lines[#lines + 1] = files_line
   lines[#lines + 1] = ""
 
   for _, f in ipairs(files) do

@@ -9,8 +9,23 @@ local thread = require("gh_review.thread")
 local config = require("gh_review.config")
 local url = require("gh_review.url")
 local remotes = require("gh_review.remotes")
+local branch = require("gh_review.branch")
 
 local M = {}
+
+-- Compare the local checkout with `oid`, the PR's head on GitHub, and show the
+-- result. Only a checkout has a local branch worth comparing.
+local function update_branch_status(oid)
+  if not state.is_local_checkout() or not oid or oid == "" then return end
+  local pr_id = state.get_pr_id()
+  branch.compare(oid, state.get_remote(), state.get_pr_number(), function(status)
+    -- The review may have closed, or moved to another PR, during the fetch.
+    if state.get_pr_id() ~= pr_id then return end
+    state.set_branch_status(status)
+    files.rerender()
+    vim.cmd("redrawstatus!")
+  end)
+end
 
 local function setup_push_tracking(local_branch)
   local head_owner = state.get_head_repo_owner()
@@ -177,6 +192,7 @@ function M.open(pr_number_str)
       fetch_merge_base(function()
         files.open()
         print(string.format("PR #%d loaded: %s", state.get_pr_number(), state.get_pr_title()))
+        update_branch_status(state.get_head_oid())
       end)
     end
 
@@ -367,6 +383,8 @@ function M.refresh_threads(on_done)
     state.sync_pending_review(pr)
     diff.refresh_signs()
     files.rerender()
+    -- The fresh head, not the one loaded at open, so a push since then shows.
+    update_branch_status((pr or {}).headRefOid)
     print("Threads refreshed")
     if on_done then on_done() end
   end)
@@ -378,6 +396,10 @@ function M.statusline()
     return ""
   end
   local parts = { string.format("PR #%d", state.get_pr_number()) }
+  local status = state.get_branch_status()
+  if status and (status.ahead > 0 or status.behind > 0) then
+    parts[#parts + 1] = branch.describe(status)
+  end
   if state.is_review_active() then
     parts[#parts + 1] = "reviewing"
   end

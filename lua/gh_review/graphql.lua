@@ -78,6 +78,7 @@ M.QUERY_REVIEW_THREADS = [[
   query($owner: String!, $name: String!, $number: Int!) {
     repository(owner: $owner, name: $name) {
       pullRequest(number: $number) {
+        headRefOid
         reviewThreads(first: 100) {
           nodes {
             id
