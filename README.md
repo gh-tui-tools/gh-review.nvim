@@ -43,7 +43,7 @@ git clone https://github.com/gh-tui-tools/gh-review.nvim.git
 ```
 
 No `setup()` call is required — commands register automatically. Call `setup()`
-only if you want to customize keymaps or folding.
+only if you want to customize keymaps, folding, or icons.
 
 ## Configuration
 
@@ -52,6 +52,7 @@ only if you want to customize keymaps or folding.
 ```lua
 require("gh_review").setup({
   fold = { enabled = true, level = 0 },
+  icons = { behind = nil },
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -119,6 +120,20 @@ Neovim’s `:diffthis` sets `foldmethod=diff` by itself, so disabling folding
 means the plugin actively sets `nofoldenable` once. After that it leaves
 folding alone entirely — including declining to restore `foldmethod` if
 another plugin changes it, which it does do in the other two modes.
+
+### Icons
+
+`icons.behind` is the icon before the count when the local branch is behind the
+PR’s head. Unset, it is the Nerd Font warning glyph (U+F071) when
+[mini.icons](https://github.com/echasnovski/mini.icons) or
+[nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons) is loaded,
+or `vim.g.have_nerd_font` is true, and `⚠` otherwise. Neither plugin has a
+warning icon of its own; either one being loaded only shows that a Nerd Font is
+installed. Set `vim.g.have_nerd_font = false` to keep `⚠` with those plugins.
+
+```lua
+icons = { behind = "!" },  -- any string; "" drops the icon
+```
 
 ## Workflows
 
@@ -239,7 +254,7 @@ require("gh_review").statusline()
 
 Returns `""` when no review is active, or a summary like `PR #42 · reviewing · 4 threads`. Use it in lualine, heirline, or any statusline plugin.
 
-On a local checkout, the summary also says when the local branch differs from the PR’s head on GitHub, for example `PR #42 · ⚠ 2 behind, 1 ahead · reviewing`. The ⚠ marks a clone that lacks the PR’s newest commits, so the diff you review is stale; run `git pull` to catch up.
+On a local checkout, the summary also says when the local branch differs from the PR’s head on GitHub, for example `PR #42 · ⚠ 2 behind, 1 ahead · reviewing`. The warning icon marks a clone that lacks the PR’s newest commits, so the diff you review is stale; run `git pull` to catch up. See [Icons](#icons) to change the icon.
 
 ## Comparison with other plugins
 

@@ -303,8 +303,8 @@ diff stats and thread counts: >
 <
 On a local checkout, the "Files changed" line also compares the local
 branch with the PR's head on GitHub: `Local branch: up to date`, `1 ahead`,
-or `⚠ 2 behind, 1 ahead`. The ⚠ marks a clone that lacks the PR's newest
-commits. The comparison fetches `pull/<number>/head` when the clone lacks
+or `⚠ 2 behind, 1 ahead`. The warning icon marks a clone that lacks the
+PR's newest commits; see |gh-review-icons|. The comparison fetches `pull/<number>/head` when the clone lacks
 the head commit, and runs again on each refresh (R).
 
 Mappings:
@@ -328,8 +328,8 @@ Returns an empty string when no review is active, or a summary like
 
 On a local checkout, the summary also says when the local branch differs
 from the PR's head on GitHub, for example `PR #42 · ⚠ 2 behind, 1 ahead ·
-reviewing`. The ⚠ marks a clone that lacks the PR's newest commits, so the
-diff you review is stale; run `git pull` to catch up.
+reviewing`. The warning icon marks a clone that lacks the PR's newest
+commits, so the diff you review is stale; run `git pull` to catch up.
 
 Example with lualine: >lua
 
@@ -356,7 +356,7 @@ and |:map|.
 11. Configuration                                          *gh-review-config*
 
 Calling setup() is optional.  Commands register automatically without it.
-Call it only to change keymaps or folding: >lua
+Call it only to change keymaps, folding, or icons: >lua
 
     require("gh_review").setup({
       keymaps = {
@@ -430,5 +430,17 @@ alone entirely, including declining to restore 'foldmethod' when another
 plugin changes it.  In the other two modes it does restore it, at whatever
 fold level you configured.
 
+ICONS ~
+                                                            *gh-review-icons*
+
+`icons.behind` is the icon before the count when the local branch is behind
+the PR's head.  Unset, it is the Nerd Font warning glyph (U+F071) when
+mini.icons or nvim-web-devicons is loaded, or `vim.g.have_nerd_font` is true,
+and `⚠` otherwise.  Neither plugin has a warning icon of its own; either one
+being loaded only shows that a Nerd Font is installed.  Set
+`vim.g.have_nerd_font = false` to keep `⚠` with those plugins. >lua
+
+    icons = { behind = "!" },  -- any string; "" drops the icon
+<
 ==============================================================================
  vim:tw=78:ts=8:ft=help:norl:
