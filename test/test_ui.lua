@@ -258,8 +258,9 @@ h.run_test("Files list: toggle marks file viewed and persists on success", funct
   h.assert_true(state.is_file_checked("src/new_file.ts"), "file stays checked after successful mutation")
 
   local lines = vim.api.nvim_buf_get_lines(state.get_files_bufnr(), 0, -1, false)
-  h.assert_match("^%[x%]", lines[4], "checkbox shows checked after success")
-  h.assert_match("^%[ %]", lines[5], "other files stay unchecked")
+  local icons = require("gh_review.config").options.icons
+  h.assert_true(vim.startswith(lines[4], icons.viewed), "viewed icon after success")
+  h.assert_true(vim.startswith(lines[5], icons.unviewed), "other files stay unviewed")
 
   files.close()
 end)
@@ -276,7 +277,8 @@ h.run_test("Files list: toggle reverts optimistic state on failure", function()
 
   h.assert_false(state.is_file_checked("src/new_file.ts"), "failed mutation reverts to unchecked")
   local lines = vim.api.nvim_buf_get_lines(state.get_files_bufnr(), 0, -1, false)
-  h.assert_match("^%[ %]", lines[4], "checkbox shows unchecked after failure")
+  h.assert_true(vim.startswith(lines[4], require("gh_review.config").options.icons.unviewed),
+    "unviewed icon after failure")
 
   files.close()
 end)
@@ -354,6 +356,30 @@ h.run_test("Files list: keymaps honour configuration", function()
   h.assert_true(mapped("n", " ") == nil, "default <Space> no longer mapped")
   h.assert_true(mapped("n", "R") == nil, "update disabled")
   h.assert_true(mapped("n", "q") ~= nil, "untouched default still mapped")
+
+  files.close()
+  config.reset()
+end)
+
+h.run_test("Files list: shows dismissed and sync state icons", function()
+  local config = require("gh_review.config")
+  config.reset()
+  config.setup({ icons = { unviewed = "U", viewed = "V", dismissed = "D", sync_remote = "S", sync_local = "L" } })
+  state.reset()
+  local data = fixtures.mock_pr_data()
+  data.data.repository.pullRequest.files.nodes[1].viewerViewedState = "DISMISSED"
+  data.data.repository.pullRequest.files.nodes[2].viewerViewedState = "VIEWED"
+  state.set_pr(data)
+  state.set_threads(fixtures.mock_thread_nodes())
+  state.set_repo_info("test-owner", "test-repo")
+  state.set_remote_changed({ "src/new_file.ts" })
+  state.set_local_changed({ "src/old_file.ts" })
+  files.open()
+
+  local lines = vim.api.nvim_buf_get_lines(state.get_files_bufnr(), 0, -1, false)
+  h.assert_match("^D S %+50", lines[4])
+  h.assert_match("^V   %+10", lines[5])
+  h.assert_match("^U L %+0", lines[6])
 
   files.close()
   config.reset()

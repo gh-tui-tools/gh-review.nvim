@@ -17,6 +17,11 @@ local function change_type_to_flag(change_type)
   return "M"
 end
 
+local NS = vim.api.nvim_create_namespace("gh_review_files")
+
+local VIEWED_HL = { unviewed = "Comment", viewed = "DiagnosticOk", dismissed = "DiagnosticWarn" }
+local SYNC_HL = { remote = "DiagnosticInfo", ["local"] = "DiagnosticError" }
+
 local function render()
   local files = state.get_changed_files()
   local lines = {}
@@ -28,27 +33,37 @@ local function render()
   lines[#lines + 1] = string.format("Files changed (%d)", #files)
   lines[#lines + 1] = ""
 
-  for _, f in ipairs(files) do
-    local flag = change_type_to_flag(state.get(f, "changeType", "MODIFIED"))
-    local additions = state.get(f, "additions", 0)
-    local deletions = state.get(f, "deletions", 0)
-    local path = state.get(f, "path", "")
-
-    local file_threads = state.get_threads_for_file(path)
-    local thread_count = #file_threads
+  local icons = config.options.icons
+  local marks = {}
+  for _, f in ipairs(require("gh_review.review").files()) do
     local thread_info = ""
-    if thread_count > 0 then
-      thread_info = string.format("  [%d thread%s]", thread_count, thread_count > 1 and "s" or "")
+    if f.threads.total > 0 then
+      thread_info = string.format("  [%d thread%s]", f.threads.total, f.threads.total > 1 and "s" or "")
     end
 
-    local checkbox = state.is_file_checked(path) and "[x]" or "[ ]"
-    lines[#lines + 1] = string.format("%s +%-4d -%-4d %s  %s%s", checkbox, additions, deletions, flag, path, thread_info)
+    local viewed_icon = icons[f.viewed]
+    local sync_icon = f.sync == "ok" and " " or icons["sync_" .. f.sync]
+    marks[#lines] = {
+      { 0, #viewed_icon, VIEWED_HL[f.viewed] },
+      { #viewed_icon + 1, #viewed_icon + 1 + #sync_icon, SYNC_HL[f.sync] },
+    }
+    lines[#lines + 1] = string.format("%s %s +%-4d -%-4d %s  %s%s", viewed_icon, sync_icon,
+      f.additions, f.deletions, change_type_to_flag(f.change_type), f.path, thread_info)
   end
 
   local bufnr = state.get_files_bufnr()
   vim.bo[bufnr].modifiable = true
   vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, lines)
   vim.bo[bufnr].modifiable = false
+
+  vim.api.nvim_buf_clear_namespace(bufnr, NS, 0, -1)
+  for row, ranges in pairs(marks) do
+    for _, r in ipairs(ranges) do
+      if r[3] then
+        vim.api.nvim_buf_set_extmark(bufnr, NS, row, r[1], { end_col = r[2], hl_group = r[3] })
+      end
+    end
+  end
 
   local winid = vim.fn.bufwinid(bufnr)
   if winid ~= -1 then
