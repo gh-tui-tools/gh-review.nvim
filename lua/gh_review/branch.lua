@@ -1,5 +1,7 @@
 -- How the local checkout compares with the PR's head on GitHub.
 
+local icons = require("gh_review.icons")
+
 local M = {}
 
 local function git(args, callback)
@@ -30,7 +32,8 @@ function M.compare(oid, remote, pr_number, callback)
 end
 
 -- Text for a status: "up to date", "1 ahead", or "⚠ 2 behind, 1 ahead".
--- Being behind gets the warning, since the review then reads stale code.
+-- Being behind gets the warning icon, since the review then reads stale code;
+-- an icon configured as "" drops it.
 function M.describe(status)
   if not status then return nil end
   if status.ahead == 0 and status.behind == 0 then return "up to date" end
@@ -38,7 +41,9 @@ function M.describe(status)
   if status.behind > 0 then parts[#parts + 1] = string.format("%d behind", status.behind) end
   if status.ahead > 0 then parts[#parts + 1] = string.format("%d ahead", status.ahead) end
   local text = table.concat(parts, ", ")
-  return status.behind > 0 and ("⚠ " .. text) or text
+  local icon = icons.get("behind")
+  if status.behind > 0 and icon ~= "" then return icon .. " " .. text end
+  return text
 end
 
 return M

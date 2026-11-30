@@ -8,7 +8,8 @@ syntax match ghReviewTitle '\v: \zs.*$' contained
 syntax match ghReviewHeader '\v^https://.*$' contains=ghReviewURL,ghReviewTitle
 
 " Header line 2: Files changed (N), then how the local branch compares
-syntax match ghReviewBranchBehind '\v⚠ \d+ behind' contained
+" The icon before the count is configurable, so match whatever follows the label
+syntax match ghReviewBranchBehind '\vLocal branch: \zs.{-}\d+ behind' contained
 syntax match ghReviewFilesChanged '\v^Files changed \(\d+\).*$' contains=ghReviewBranchBehind
 
 " File lines: additions, deletions, change type flag, path, thread count

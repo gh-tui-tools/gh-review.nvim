@@ -106,6 +106,18 @@ h.run_test("Config: bad value type warns and leaves config unchanged", function(
   config.reset()
 end)
 
+h.run_test("Config: icons accept a string and reject anything else", function()
+  config.reset()
+  local msgs = capture_notify(function() config.setup({ icons = { behind = "!" } }) end)
+  h.assert_equal(0, #msgs, "no validation warnings")
+  h.assert_equal("!", config.options.icons.behind)
+  config.reset()
+  msgs = capture_notify(function() config.setup({ icons = { behind = 1, ahead = "x" } }) end)
+  h.assert_equal(2, #msgs, "one warning per bad key")
+  h.assert_equal(nil, config.options.icons.behind, "config unchanged")
+  config.reset()
+end)
+
 h.run_test("Config: unknown top-level key warns", function()
   config.reset()
   local msgs = capture_notify(function()

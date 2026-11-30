@@ -5,6 +5,7 @@ local fixtures = require("test.fixtures")
 local state = require("gh_review.state")
 local files = require("gh_review.files")
 local branch = require("gh_review.branch")
+local config = require("gh_review.config")
 
 h.run_test("Branch status: describe each case", function()
   h.assert_equal(nil, branch.describe(nil))
@@ -12,6 +13,27 @@ h.run_test("Branch status: describe each case", function()
   h.assert_equal("1 ahead", branch.describe({ ahead = 1, behind = 0 }))
   h.assert_equal("⚠ 2 behind", branch.describe({ ahead = 0, behind = 2 }))
   h.assert_equal("⚠ 2 behind, 1 ahead", branch.describe({ ahead = 1, behind = 2 }))
+end)
+
+h.run_test("Branch status: a configured icon replaces the warning", function()
+  config.reset()
+  config.setup({ icons = { behind = "!" } })
+  h.assert_equal("! 2 behind", branch.describe({ ahead = 0, behind = 2 }))
+  config.setup({ icons = { behind = "" } })
+  h.assert_equal("2 behind", branch.describe({ ahead = 0, behind = 2 }))
+  config.reset()
+end)
+
+h.run_test("Branch status: a Nerd Font glyph when an icon plugin is loaded", function()
+  config.reset()
+  _G.MiniIcons = {}
+  local with_icons = branch.describe({ ahead = 0, behind = 2 })
+  _G.MiniIcons = nil
+  vim.g.have_nerd_font = true
+  local with_flag = branch.describe({ ahead = 0, behind = 2 })
+  vim.g.have_nerd_font = nil
+  h.assert_equal("\u{f071} 2 behind", with_icons)
+  h.assert_equal("\u{f071} 2 behind", with_flag)
 end)
 
 -- Run git in `dir` with the user's config kept out.

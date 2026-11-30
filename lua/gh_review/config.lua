@@ -7,6 +7,8 @@ local M = {}
 
 M.defaults = {
   fold = { enabled = true, level = 0 },
+  -- nil picks a glyph at draw time; see gh_review.icons
+  icons = { behind = nil },
   keymaps = {
     diff = {
       thread_open  = "gt",
@@ -106,6 +108,28 @@ local function validate_fold(fold)
   return ok
 end
 
+local KNOWN_ICONS = { behind = true }
+
+local function validate_icons(icons)
+  if icons == nil then return true end
+  if type(icons) ~= "table" then
+    warn("icons must be a table")
+    return false
+  end
+
+  local ok = true
+  for key, value in pairs(icons) do
+    if not KNOWN_ICONS[key] then
+      warn(string.format("unknown icon %q (expected behind)", key))
+      ok = false
+    elseif type(value) ~= "string" then
+      warn(string.format("icons.%s must be a string", key))
+      ok = false
+    end
+  end
+  return ok
+end
+
 -- Accept `fold = false` as shorthand for `fold = { enabled = false }`.
 local function normalize(opts)
   opts = vim.deepcopy(opts or {})
@@ -122,13 +146,14 @@ function M.setup(opts)
 
   local ok = true
   for key in pairs(opts) do
-    if key ~= "fold" and key ~= "keymaps" then
-      warn(string.format("unknown option %q (expected fold or keymaps)", key))
+    if key ~= "fold" and key ~= "icons" and key ~= "keymaps" then
+      warn(string.format("unknown option %q (expected fold, icons, or keymaps)", key))
       ok = false
     end
   end
   if not validate_fold(opts.fold) then ok = false end
   if not validate_keymaps(opts.keymaps) then ok = false end
+  if not validate_icons(opts.icons) then ok = false end
   if not ok then return end
 
   M.options = vim.tbl_deep_extend("force", vim.deepcopy(M.defaults), opts)
