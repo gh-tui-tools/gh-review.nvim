@@ -96,6 +96,9 @@ local function fetch_merge_base(callback)
   end)
 end
 
+-- For review.update(), after a pull moves the head.
+M.fetch_merge_base = fetch_merge_base
+
 -- Configure the plugin. Entirely optional -- commands register automatically.
 function M.setup(opts)
   config.setup(opts)

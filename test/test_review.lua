@@ -262,4 +262,64 @@ h.run_test("Review: refresh flags files a new server head changed, once", functi
   h.assert_match("R", notes[1])
 end)
 
+-- Stub git (run_cmd_async) with `git_code`, the server with head "ccc333",
+-- and diff.open, for the length of fn.
+local function with_update_env(git_code, fn)
+  local api = require("gh_review.api")
+  local diff = require("gh_review.diff")
+  local init = require("gh_review")
+  local orig = { api.run_cmd_async, diff.open, init.fetch_merge_base }
+  local log = { git = {}, opened = {} }
+  api.run_cmd_async = function(cmd, cb)
+    log.git[#log.git + 1] = table.concat(cmd, " ")
+    if cmd[2] == "pull" then cb("", git_code == 0 and "" or "CONFLICT", git_code) else cb("", "", 0) end
+  end
+  diff.open = function(path) log.opened[#log.opened + 1] = path end
+  init.fetch_merge_base = function(cb) cb() end
+  local ok, err = pcall(function()
+    with_server("ccc333", { "src/existing.ts" }, function() fn(log) end)
+  end)
+  api.run_cmd_async, diff.open, init.fetch_merge_base = orig[1], orig[2], orig[3]
+  if not ok then error(err, 0) end
+end
+
+h.run_test("Review: update pulls, then moves the loaded head and reloads the diff", function()
+  load_pr()
+  state.set_local_checkout(true)
+  state.set_diff_path("src/existing.ts")
+  with_update_env(0, function(log)
+    review.update()
+    h.assert_match("^git pull %-%-rebase %-%-autostash", log.git[1])
+    h.assert_equal("src/existing.ts", log.opened[1], "open diff reloaded")
+  end)
+  h.assert_equal("ccc333", state.get_head_oid())
+  h.assert_equal("ok", by_path(review.files())["src/existing.ts"].sync)
+end)
+
+h.run_test("Review: a failed pull leaves the review on the old head", function()
+  load_pr()
+  state.set_local_checkout(true)
+  local notes
+  with_update_env(1, function(log)
+    local original = vim.notify
+    notes = {}
+    vim.notify = function(msg) notes[#notes + 1] = msg end
+    review.update()
+    vim.notify = original
+    h.assert_equal(1, #log.git)
+  end)
+  h.assert_equal("bbb222", state.get_head_oid())
+  h.assert_match("CONFLICT", notes[1])
+end)
+
+h.run_test("Review: update without a checkout only refetches and moves the head", function()
+  load_pr()
+  state.set_local_checkout(false)
+  with_update_env(0, function(log)
+    review.update()
+    h.assert_equal(0, #log.git)
+  end)
+  h.assert_equal("ccc333", state.get_head_oid())
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")

@@ -80,17 +80,14 @@ local function open_file_under_cursor()
   require("gh_review.diff").open(path)
 end
 
-local function refresh_and_render()
-  require("gh_review").refresh_threads()
-end
-
 -- Action declaration for the files list. Drives both keymap application and
 -- the README/help mapping tables. M.close is referenced through a closure
 -- because it is defined further down the module.
 local ACTIONS = {
   open          = { { "n", open_file_under_cursor,      "Open diff" } },
   toggle_viewed = { { "n", toggle_checked_under_cursor, "Toggle file reviewed" } },
-  update        = { { "n", refresh_and_render,          "Pull new commits and refresh" } },
+  update        = { { "n", function() require("gh_review.review").update() end,
+                    "Pull new commits and refresh" } },
   toggle_files  = { { "n", function() M.close() end,    "Close files list" } },
   close         = { { "n", function() M.close() end,    "Close files list" } },
 }

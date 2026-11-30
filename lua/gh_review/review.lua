@@ -224,9 +224,40 @@ function M.refresh(on_done)
   end
 end
 
--- Pull the PR's new commits (checkout mode), then refetch.
+-- Move the loaded head to the server head, then reload what depends on it.
+local function adopt_server_head()
+  state.set_head_oid(state.get_server_head_oid())
+  state.set_remote_changed({})
+  require("gh_review").fetch_merge_base(function()
+    local path = M.current_file()
+    if path then require("gh_review.diff").open(path) end
+    require("gh_review.watch").check_local()
+    explorer().refresh()
+  end)
+end
+
+-- Pull the PR's new commits into the working tree (checkout mode), then
+-- refetch and move the loaded head to the server head. The pull uses the
+-- branch's upstream, which the checkout set up. If git fails, the review
+-- stays on the old head.
 function M.update()
   if not loaded() then return end
+  local pr_id = state.get_pr_id()
+  local function refetch()
+    M.refresh(function()
+      if state.get_pr_id() == pr_id then adopt_server_head() end
+    end)
+  end
+  if not state.is_local_checkout() then return refetch() end
+
+  print("Pulling new commits...")
+  require("gh_review.api").run_cmd_async({ "git", "pull", "--rebase", "--autostash" }, function(_, stderr, code)
+    if code ~= 0 then
+      vim.notify("[gh-review] git pull failed: " .. vim.trim(stderr), vim.log.levels.ERROR)
+      return
+    end
+    refetch()
+  end)
 end
 
 return M
