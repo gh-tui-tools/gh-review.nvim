@@ -45,8 +45,18 @@ local repo_remote = ""
 -- Changed files: list of tables with path, additions, deletions, changeType
 local changed_files = {}
 
--- Set of file paths marked as reviewed
-local checked_files = {}
+-- GitHub's viewerViewedState by path: "VIEWED" or "DISMISSED"; absent is unviewed.
+-- DISMISSED is a file marked viewed that a later push changed.
+local viewed_states = {}
+
+-- Paths whose working tree differs from the loaded head, and paths the server
+-- head changed since the loaded head. Sets keyed by path.
+local local_changed = {}
+local remote_changed = {}
+
+-- The PR head GitHub reports now. The loaded head (head_oid) only moves when
+-- the user pulls, so the two differ while new commits wait to be pulled.
+local server_head_oid = ""
 
 -- Review threads indexed by id
 local threads = {}
@@ -92,10 +102,39 @@ function M.get_remote() return repo_remote end
 
 function M.get_changed_files() return changed_files end
 
-function M.is_file_checked(path) return checked_files[path] or false end
+function M.is_file_checked(path) return viewed_states[path] == "VIEWED" end
 function M.set_file_checked(path, checked)
-  checked_files[path] = checked and true or nil
+  viewed_states[path] = checked and "VIEWED" or nil
 end
+
+-- "viewed", "dismissed", or "unviewed".
+function M.get_viewed_state(path)
+  local v = viewed_states[path]
+  if v == "VIEWED" then return "viewed" end
+  if v == "DISMISSED" then return "dismissed" end
+  return "unviewed"
+end
+
+local function to_set(paths)
+  local set = {}
+  for _, p in ipairs(paths) do set[p] = true end
+  return set
+end
+
+function M.set_local_changed(paths) local_changed = to_set(paths) end
+function M.set_remote_changed(paths) remote_changed = to_set(paths) end
+
+-- "local" when the working tree differs, else "remote" when the server has
+-- newer changes, else "ok". A local change is the one the user acts on first.
+function M.get_sync_state(path)
+  if local_changed[path] then return "local" end
+  if remote_changed[path] then return "remote" end
+  return "ok"
+end
+
+function M.get_server_head_oid() return server_head_oid end
+function M.set_server_head_oid(oid) server_head_oid = oid end
+function M.set_head_oid(oid) head_oid = oid end
 
 function M.get_pending_review_id() return pending_review_id end
 function M.set_pending_review_id(id) pending_review_id = id end
@@ -145,16 +184,22 @@ function M.set_pr(data)
     head_repo_name = head_repo.name
   end
 
-  changed_files = pr.files.nodes
-
-  checked_files = {}
-  for _, f in ipairs(changed_files) do
-    if get(f, "viewerViewedState", "") == "VIEWED" then
-      checked_files[f.path] = true
-    end
-  end
+  server_head_oid = pr.headRefOid
+  M.set_files(pr.files.nodes)
 
   M.sync_pending_review(pr)
+end
+
+-- Replace the changed files and their viewed states from GitHub.
+function M.set_files(nodes)
+  changed_files = nodes
+  viewed_states = {}
+  for _, f in ipairs(changed_files) do
+    local v = get(f, "viewerViewedState", "")
+    if v == "VIEWED" or v == "DISMISSED" then
+      viewed_states[f.path] = v
+    end
+  end
 end
 
 -- Track the viewer's pending review from a pullRequest node that selected
@@ -271,7 +316,10 @@ function M.reset()
   repo_host = ""
   repo_remote = ""
   changed_files = {}
-  checked_files = {}
+  viewed_states = {}
+  local_changed = {}
+  remote_changed = {}
+  server_head_oid = ""
   threads = {}
   pending_review_id = ""
   files_bufnr = -1
