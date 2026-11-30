@@ -433,6 +433,16 @@ local syntax_map = {
   mm = "objcpp",
 }
 
+local function jump_to_file_with_thread(find)
+  local review = require("gh_review.review")
+  local path = find(review)
+  if path then
+    review.open_file(path)
+  else
+    print("No other file with unresolved threads")
+  end
+end
+
 -- Action declaration for diff buffers. `comment` and `suggestion` each own a
 -- normal-mode and a visual-mode mapping with different handlers. M.goto_file
 -- and M.close_diff are referenced through closures because they are defined
@@ -445,6 +455,10 @@ local ACTIONS = {
                    { "x", create_suggestion_visual,    "New suggestion (range)" } },
   next_thread  = { { "n", jump_to_next_thread,         "Next review thread" } },
   prev_thread  = { { "n", jump_to_prev_thread,         "Previous review thread" } },
+  next_file_thread = { { "n", function() jump_to_file_with_thread(function(r) return r.next_file_with_thread() end) end,
+                         "Next file with unresolved threads" } },
+  prev_file_thread = { { "n", function() jump_to_file_with_thread(function(r) return r.prev_file_with_thread() end) end,
+                         "Previous file with unresolved threads" } },
   preview      = { { "n", preview_thread_at_cursor,    "Preview thread" } },
   toggle_files = { { "n", function() require("gh_review.explorer").toggle() end,
                      "Toggle files list" } },
