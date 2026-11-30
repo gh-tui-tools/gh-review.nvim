@@ -545,6 +545,9 @@ function M.sync_highlighting(left_bufnr, right_bufnr)
   pcall(vim.treesitter.start, left_bufnr, parser:lang())
 end
 
+-- Called once the diff requested last is on screen. A newer open replaces it.
+local pending_on_shown = nil
+
 local function show_diff(path, left_content, right_content)
   local left_name = "gh-review://LEFT/" .. path
   local right_name = "gh-review://RIGHT/" .. path
@@ -773,9 +776,6 @@ local function fetch_contents(base_oid, head_oid, path)
     end)
   end
 end
-
--- Called once the diff requested last is on screen. A newer open replaces it.
-local pending_on_shown = nil
 
 function M.open(path, on_shown)
   state.set_diff_path(path)

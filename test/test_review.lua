@@ -344,4 +344,14 @@ h.run_test("Review: open_file opens in the given window and reports when shown",
   h.assert_true(shown, "on_open runs once the diff is shown")
 end)
 
+h.run_test("Review: on_open runs after the real diff is shown", function()
+  load_pr()
+  state.set_local_checkout(true)
+  local shown = false
+  review.open_file("src/new_file.ts", { on_open = function() shown = true end })
+  vim.wait(1000, function() return shown end)
+  require("gh_review.diff").close_diff()
+  h.assert_true(shown, "on_open runs once show_diff finishes")
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")
