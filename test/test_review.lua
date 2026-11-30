@@ -322,4 +322,26 @@ h.run_test("Review: update without a checkout only refetches and moves the head"
   h.assert_equal("ccc333", state.get_head_oid())
 end)
 
+h.run_test("Review: open_file opens in the given window and reports when shown", function()
+  load_pr()
+  local diff = require("gh_review.diff")
+  local original = diff.open
+  local got = {}
+  diff.open = function(path, on_shown)
+    got.path, got.win = path, vim.api.nvim_get_current_win()
+    on_shown()
+  end
+  vim.cmd("vsplit")
+  local target = vim.api.nvim_get_current_win()
+  vim.cmd("wincmd p")
+  local shown = false
+  local ok, err = pcall(review.open_file, "src/existing.ts", { win = target, on_open = function() shown = true end })
+  diff.open = original
+  vim.api.nvim_win_close(target, true)
+  if not ok then error(err, 0) end
+  h.assert_equal("src/existing.ts", got.path)
+  h.assert_equal(target, got.win)
+  h.assert_true(shown, "on_open runs once the diff is shown")
+end)
+
 h.write_results("/tmp/gh_review_test_review.txt")

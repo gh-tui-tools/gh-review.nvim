@@ -642,6 +642,12 @@ local function show_diff(path, left_content, right_content)
   vim.fn.win_gotoid(vim.fn.bufwinid(right_bufnr))
   vim.cmd("normal! gg")
 
+  if pending_on_shown and pending_on_shown.path == path then
+    local fn = pending_on_shown.fn
+    pending_on_shown = nil
+    fn()
+  end
+
   -- Workaround: Neovim fails to render syntax concealing when
   -- foldmethod=diff has closed folds.  Opening all folds, forcing
   -- a redraw, then re-closing them refreshes the conceal state.
@@ -768,8 +774,12 @@ local function fetch_contents(base_oid, head_oid, path)
   end
 end
 
-function M.open(path)
+-- Called once the diff requested last is on screen. A newer open replaces it.
+local pending_on_shown = nil
+
+function M.open(path, on_shown)
   state.set_diff_path(path)
+  pending_on_shown = on_shown and { path = path, fn = on_shown } or nil
   require("gh_review.explorer").reveal(path)
 
   local base_oid = state.get_merge_base_oid()

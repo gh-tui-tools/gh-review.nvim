@@ -84,15 +84,18 @@ function M.pr()
   }
 end
 
+-- Open the diff for `path`. The diff replaces the window `opts.win` (default:
+-- the current one). The contents load asynchronously, so `opts.on_open` runs
+-- once the diff is on screen, e.g. to move focus back to the explorer.
 ---@param path string
----@param opts? { win?: integer }
+---@param opts? { win?: integer, on_open?: fun() }
 function M.open_file(path, opts)
   if not loaded() then return end
   opts = opts or {}
   if opts.win and vim.api.nvim_win_is_valid(opts.win) then
     vim.api.nvim_set_current_win(opts.win)
   end
-  require("gh_review.diff").open(path)
+  require("gh_review.diff").open(path, opts.on_open or function() end)
 end
 
 -- Walk the files from `from` in `step` direction, wrapping around, and return
