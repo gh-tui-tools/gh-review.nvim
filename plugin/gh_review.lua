@@ -19,6 +19,10 @@ vim.api.nvim_create_user_command("GHReviewFiles", function()
   require("gh_review").toggle_files()
 end, { nargs = 0 })
 
+vim.api.nvim_create_user_command("GHReviewInfo", function()
+  require("gh_review").show_info()
+end, { nargs = 0 })
+
 vim.api.nvim_create_user_command("GHReviewStart", function()
   require("gh_review").start_review()
 end, { nargs = 0 })

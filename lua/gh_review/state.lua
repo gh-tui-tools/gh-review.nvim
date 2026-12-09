@@ -26,6 +26,10 @@ M.get = get
 local pr_id = ""
 local pr_number = 0
 local pr_title = ""
+local pr_url = ""
+local pr_body = ""
+local pr_author = ""
+local pr_is_draft = false
 local pr_state = ""
 local base_ref = ""
 local base_oid = ""
@@ -74,6 +78,10 @@ local saved_win_opts = nil
 function M.get_pr_id() return pr_id end
 function M.get_pr_number() return pr_number end
 function M.get_pr_title() return pr_title end
+function M.get_pr_url() return pr_url end
+function M.get_pr_body() return pr_body end
+function M.get_pr_author() return pr_author end
+function M.get_pr_is_draft() return pr_is_draft end
 function M.get_pr_state() return pr_state end
 function M.get_base_ref() return base_ref end
 function M.get_base_oid() return base_oid end
@@ -134,6 +142,10 @@ function M.set_pr(data)
   pr_id = pr.id
   pr_number = pr.number
   pr_title = pr.title
+  pr_url = get(pr, "url", "")
+  pr_body = get(pr, "body", "")
+  pr_author = get(get(pr, "author", {}), "login", "")
+  pr_is_draft = get(pr, "isDraft", false)
   pr_state = pr.state
   base_ref = pr.baseRefName
   base_oid = pr.baseRefOid
@@ -258,6 +270,10 @@ function M.reset()
   pr_id = ""
   pr_number = 0
   pr_title = ""
+  pr_url = ""
+  pr_body = ""
+  pr_author = ""
+  pr_is_draft = false
   pr_state = ""
   base_ref = ""
   base_oid = ""

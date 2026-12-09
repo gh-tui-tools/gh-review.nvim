@@ -119,6 +119,10 @@ A quick-start sequence for either workflow: >
                                                               *:GHReviewFiles*
 :GHReviewFiles          Toggle the changed files list buffer.
 
+                                                              *:GHReviewInfo*
+:GHReviewInfo           Show the loaded pull request’s details in a split
+                        buffer. Press |q| to close the buffer.
+
                                                               *:GHReviewStart*
 :GHReviewStart          Start a pending review.  All subsequent comments will
                         be held as pending until the review is submitted.
