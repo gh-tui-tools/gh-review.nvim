@@ -448,6 +448,8 @@ local ACTIONS = {
   preview      = { { "n", preview_thread_at_cursor,    "Preview thread" } },
   toggle_files = { { "n", function() require("gh_review.files").toggle() end,
                      "Toggle files list" } },
+  info         = { { "n", function() require("gh_review.info").toggle() end,
+                     "Toggle PR info" } },
   goto_file    = { { "n", function() M.goto_file() end, "Go to file (checkout only)" } },
   close        = { { "n", function() M.close_diff() end, "Close diff" } },
 }

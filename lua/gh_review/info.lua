@@ -2,6 +2,7 @@
 
 local state = require("gh_review.state")
 local win = require("gh_review.win")
+local config = require("gh_review.config")
 
 local M = {}
 
@@ -90,7 +91,28 @@ function M.open()
     win.close_current()
   end, { buffer = bufnr, silent = true, desc = "Close PR info" })
 
+  local toggle_key = config.options.keymaps.diff.info
+  if type(toggle_key) == "string" then
+    vim.keymap.set("n", toggle_key, function()
+      M.toggle()
+    end, { buffer = bufnr, silent = true, desc = "Toggle PR info" })
+  end
+
   render(bufnr)
+end
+
+function M.toggle()
+  local bufnr = vim.fn.bufnr(BUF_NAME)
+  if bufnr ~= -1 and vim.fn.bufexists(bufnr) == 1 then
+    local winid = vim.fn.bufwinid(bufnr)
+    if winid ~= -1 then
+      vim.fn.win_gotoid(winid)
+      win.close_current()
+      return
+    end
+  end
+
+  M.open()
 end
 
 return M
