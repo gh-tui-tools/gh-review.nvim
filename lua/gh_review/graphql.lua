@@ -9,6 +9,10 @@ M.QUERY_PR_DETAILS = [[
         id
         number
         title
+        url
+        body
+        isDraft
+        author { login }
         state
         baseRefName
         baseRefOid

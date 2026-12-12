@@ -16,6 +16,7 @@ M.defaults = {
       prev_thread  = "[t",
       preview      = "K",
       toggle_files = "gf",
+      info         = "gi",
       goto_file    = "gF",
       close        = "q",
     },

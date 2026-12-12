@@ -61,6 +61,7 @@ require("gh_review").setup({
       prev_thread  = "[t",
       preview      = "K",
       toggle_files = "gf",
+      info         = "gi",
       goto_file    = "gF",
       close        = "q",
     },
@@ -172,6 +173,7 @@ gF                      Jump to the file with LSP (checkout only)
 |--------------------|---------------------------------------------------------------|
 | `:GHReview`        | Open a PR (auto-detect, by number, or by URL)                 |
 | `:GHReviewFiles`   | Toggle the changed files list                                 |
+| `:GHReviewInfo`    | Show the loaded PR details in a split buffer                   |
 | `:GHReviewStart`   | Start a pending review (optional — `:GHReviewSubmit` works without it) |
 | `:GHReviewSubmit`  | Submit a review (Comment / Approve / Request changes)         |
 | `:GHReviewDiscard` | Discard the pending review and all its pending comments       |

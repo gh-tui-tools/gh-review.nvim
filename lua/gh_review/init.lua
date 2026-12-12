@@ -230,6 +230,11 @@ function M.toggle_files()
   files.toggle()
 end
 
+-- Show details for the currently loaded PR.
+function M.show_info()
+  require("gh_review.info").open()
+end
+
 -- Start a pending review.
 function M.start_review()
   if state.is_review_active() then
